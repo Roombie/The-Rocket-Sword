@@ -1,15 +1,12 @@
 package net.roombie.rocketsword.item;
 
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.roombie.rocketsword.RocketSword;
@@ -25,17 +22,16 @@ public class RocketSwordItem extends SwordItem {
     }
 
     // Registers the "fired" predicate so the model can switch to the broken sprite.
-    // Reads from the stack's CustomData tag so it works in hotbar and inventory too.
+    // Reads directly from the player's cooldown map which Minecraft syncs automatically —
+    // works in hotbar, inventory, dropped on ground, item frames, everywhere.
     public static void registerPropertyOverride() {
         ItemProperties.register(
                 ModItems.ROCKET_SWORD.get(),
                 ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, "fired"),
                 (stack, level, entity, seed) -> {
-                    if (entity == null && level == null) return 0.0f;
-                    // Use stack.get() with null check instead of getOrDefault for 1.21
-                    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-                    if (data == null) return 0.0f;
-                    return data.copyTag().getBoolean("fired") ? 1.0f : 0.0f;
+                    if (!(entity instanceof Player player)) return 0.0f;
+                    return player.getCooldowns().getCooldownPercent(stack.getItem(), 0.0f) > 0.0f
+                            ? 1.0f : 0.0f;
                 }
         );
     }

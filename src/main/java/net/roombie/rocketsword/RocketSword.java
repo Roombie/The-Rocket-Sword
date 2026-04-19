@@ -1,11 +1,8 @@
 package net.roombie.rocketsword;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import net.roombie.rocketsword.entity.ModEntities;
 import net.roombie.rocketsword.entity.RocketProjectileEntity;
@@ -33,7 +30,6 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(RocketSword.MOD_ID)
@@ -147,32 +143,6 @@ public class RocketSword {
         // Trigger face particles and kill sound at the rocket's last known position
         if (rocket.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             rocket.triggerKillEffects(serverLevel);
-        }
-    }
-
-    // Syncs the "fired" tag on the ItemStack to match the cooldown state every tick.
-    // This makes the model predicate work in the hotbar and inventory,
-    // not just when the item is held in hand.
-    @SubscribeEvent
-    public void onPlayerTick(PlayerTickEvent.Post event) {
-        Player player = event.getEntity();
-        ItemStack held = player.getMainHandItem();
-        if (held.getItem() instanceof RocketSwordItem) {
-            boolean onCooldown = player.getCooldowns().isOnCooldown(held.getItem());
-            // Use stack.get() with null check instead of getOrDefault for 1.21
-            CustomData existingData = held.get(DataComponents.CUSTOM_DATA);
-            CompoundTag tag = existingData != null ? existingData.copyTag() : new CompoundTag();
-            boolean currentlyFired = tag.getBoolean("fired");
-
-            if (onCooldown && !currentlyFired) {
-                // Mark as fired — switches model to broken sprite
-                tag.putBoolean("fired", true);
-                held.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-            } else if (!onCooldown && currentlyFired) {
-                // Remove fired tag when cooldown expires — switches back to normal sprite
-                tag.remove("fired");
-                held.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-            }
         }
     }
 
