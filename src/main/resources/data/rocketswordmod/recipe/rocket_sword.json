@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    " F ",
+    "DBD"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:fire_charge"
+    },
+    "F": {
+      "item": "minecraft:nether_star"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "id": "rocketswordmod:rocket_sword"
+  }
+}

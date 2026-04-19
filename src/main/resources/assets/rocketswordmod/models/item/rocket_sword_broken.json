@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "rocketswordmod:item/rocket_sword_broken"
+  }
+}

@@ -1,0 +1,307 @@
+package net.roombie.rocketsword.entity;
+
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.roombie.rocketsword.sound.ModSounds;
+import org.joml.Vector3f;
+
+public class RocketProjectileEntity extends ThrowableItemProjectile {
+
+    // Package-accessible so LivingDeathEvent in RocketSword.java can read the owner name
+    public static final EntityDataAccessor<String> OWNER_NAME =
+            SynchedEntityData.defineId(RocketProjectileEntity.class, EntityDataSerializers.STRING);
+
+    // Pixel map of the axolotl face (14x8), mapped to palette indices
+    // 0=empty, 1=darkest purple, 2=vibrant pink, 3-5=hot pink shades, 6-8=light pink shades
+    private static final int[][] AXOLOTL_FACE = {
+            {0,0,0,0,2,0,0,0,0,2,0,0,0,0},
+            {2,0,0,0,3,2,0,0,2,3,0,0,0,2},
+            {3,2,0,0,0,3,2,2,3,0,0,0,2,3},
+            {0,3,2,7,7,7,7,7,7,7,7,2,3,0},
+            {0,0,2,7,7,7,7,7,7,7,7,2,0,0},
+            {2,0,0,1,0,0,4,4,0,0,1,0,0,2},
+            {3,2,0,7,7,7,7,7,7,7,7,0,2,3},
+            {0,3,2,5,6,7,7,7,7,6,5,2,3,0}
+    };
+
+    // Exact RGB values from the axolotl palette, normalized to 0.0-1.0
+    private static final float[][] AXOLOTL_COLORS = {
+            {0,0,0},                       // 0 = empty
+            {0.208f,0.00f,0.58f},          // 1 = darkest purple
+            {0.988f,0.216f,0.22f},         // 2 = vibrant pink
+            {1.00f,0.373f,0.541f},         // 3 = hot pink
+            {0.824f,0.365f,0.651f},        // 4 = bright pink
+            {0.933f,0.502f,0.737f},        // 5 = mid pink
+            {0.996f,0.651f,0.839f},        // 6 = soft pink
+            {0.976f,0.761f,0.886f},        // 7 = light pink
+    };
+
+    // Pixel map of the mystery face (8x8), mapped to palette indices
+    // 0=empty, 1=dark outline, 2=shadow/detail, 3=medium skin, 4=light cream
+    private static final int[][] MYSTERY_FACE = {
+            {1,4,4,4,4,4,4,1},
+            {1,1,8,7,1,7,6,1},
+            {1,4,3,1,1,1,2,1},
+            {12,5,12,10,10,12,5,12},
+            {12,12,12,10,10,12,12,12},
+            {10,10,10,10,10,10,10,10},
+            {10,10,10,9,9,10,10,10},
+            {10,10,10,10,10,10,10,10}
+    };
+
+    // RGB values for the mystery face palette, normalized to 0.0-1.0
+    private static final float[][] MYSTERY_COLORS = {
+            {0,0,0},                    // 0 = empty
+            {0.01f,0.00f,0.00f},        // 1
+            {0.004f,0.004f,0.004f},     // 2
+            {0.043f,0.039f,0.035f},     // 3
+            {0.067f,0.063f,0.055f},     // 4
+            {0.22f,0.22f,0.22f},        // 5
+            {0.533f,0.333f,0.051f},     // 6
+            {0.741f,0.478f,0.129f},     // 7
+            {0.804f,0.608f,0.153f},     // 8
+            {0.945f,0.706f,0.62f},      // 9
+            {0.992f,0.824f,0.718f},     // 10
+            {0.996f,0.827f,0.718f},     // 11
+            {1.00f,1.00f,1.00f}         // 12
+    };
+
+    // Tracks how many ticks to keep spawning the chosen face after explosion
+    private int faceTicksRemaining = 0;
+    private double faceX, faceY, faceZ;
+    // Stores which face was chosen at explosion time so tick() keeps spawning the same one
+    private boolean useAxolotlFace = true;
+
+    public RocketProjectileEntity(EntityType<? extends RocketProjectileEntity> type, Level level) {
+        super(type, level);
+    }
+
+    public RocketProjectileEntity(Level level, LivingEntity owner) {
+        super(ModEntities.ROCKET_PROJECTILE.get(), owner, level);
+        this.entityData.set(OWNER_NAME, owner.getName().getString());
+    }
+
+    // Register the synced data field with a default empty value
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(OWNER_NAME, "");
+    }
+
+    // This tells ThrownItemRenderer which item model to use.
+    // FIREWORK_ROCKET renders as the 3D rocket model instead of a flat sprite.
+    @Override
+    protected Item getDefaultItem() {
+        return Items.FIREWORK_ROCKET;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // Trail particles are client-side only — no need to sync them
+        if (this.level().isClientSide) {
+            spawnTrailParticles();
+        }
+
+        // Keep spawning the chosen face on the server for several ticks after impact
+        if (faceTicksRemaining > 0 && !this.level().isClientSide) {
+            if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                if (useAxolotlFace) {
+                    spawnFaceAt(serverLevel, faceX, faceY, faceZ, AXOLOTL_FACE, AXOLOTL_COLORS);
+                } else {
+                    spawnFaceAt(serverLevel, faceX, faceY, faceZ, MYSTERY_FACE, MYSTERY_COLORS);
+                }
+            }
+            faceTicksRemaining--;
+        }
+    }
+
+    // Spawns colored trail particles behind the rocket every tick
+    private void spawnTrailParticles() {
+        String ownerName = this.entityData.get(OWNER_NAME);
+
+        if (ownerName.equals("Dev")) { // change back to XxJojolover69xX when done testing
+            // Rainbow: cycles through hues every 20 ticks
+            double hue = (this.tickCount % 20) / 20.0;
+            int rgb = java.awt.Color.HSBtoRGB((float) hue, 1.0f, 1.0f);
+            float r = ((rgb >> 16) & 0xFF) / 255f;
+            float g = ((rgb >> 8) & 0xFF) / 255f;
+            float b = (rgb & 0xFF) / 255f;
+            this.level().addParticle(
+                    new DustParticleOptions(new Vector3f(r, g, b), 1.0f),
+                    this.getX(), this.getY(), this.getZ(), 0, 0, 0);
+        } else if (ownerName.equals("Dexnauter")) {
+            // Brown trail
+            this.level().addParticle(
+                    new DustParticleOptions(new Vector3f(0.4f, 0.2f, 0.0f), 1.0f),
+                    this.getX(), this.getY(), this.getZ(), 0, 0, 0);
+        } else {
+            // Default smoke trail
+            this.level().addParticle(ParticleTypes.SMOKE,
+                    this.getX(), this.getY(), this.getZ(), 0, 0, 0);
+        }
+    }
+
+    @Override
+    protected void onHit(HitResult result) {
+        super.onHit(result);
+        if (this.level().isClientSide) return;
+
+        String ownerName = this.entityData.get(OWNER_NAME);
+
+        // Play dragon fireball sound on impact
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 1.0f, 1.0f);
+
+        // Play Dexnauter's custom impact sound on every hit
+        if (ownerName.equals("Dexnauter")) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    ModSounds.DEX_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
+
+        if (ownerName.equals("Dexnauter")) {
+            // Skip vanilla explosion visual so only brown particles show
+            this.level().explode(this, this.getX(), this.getY(), this.getZ(),
+                    2.0f, Level.ExplosionInteraction.NONE);
+        } else {
+            // Everyone else gets the normal explosion visual
+            this.level().explode(this, this.getX(), this.getY(), this.getZ(),
+                    2.0f, Level.ExplosionInteraction.MOB);
+        }
+
+        // Spawn base explosion particles — face and kill sound are handled
+        // by LivingDeathEvent in RocketSword.java for accurate kill detection
+        if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            spawnExplosionParticles(serverLevel, ownerName, false);
+        }
+
+        // Surprise Landing: 67% chance to place a cake on block hits only.
+        // Placed AFTER the explosion so it is never destroyed by it.
+        if (result.getType() == HitResult.Type.BLOCK && this.level().random.nextFloat() < 0.67f) {
+            // Check the block above the impact surface — the surface itself is solid ground,
+            // so the cake goes on top of it
+            net.minecraft.core.BlockPos impactPos = net.minecraft.core.BlockPos.containing(
+                    this.getX(), this.getY(), this.getZ());
+            net.minecraft.core.BlockPos cakePos = impactPos.above();
+            if (this.level().getBlockState(cakePos).isAir()) {
+                this.level().setBlock(cakePos,
+                        net.minecraft.world.level.block.Blocks.CAKE.defaultBlockState(),
+                        3);
+            }
+        }
+
+        this.discard();
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        super.onHitEntity(result);
+        if (!this.level().isClientSide && result.getEntity() instanceof LivingEntity target) {
+            // Apply strong knockback on direct hit
+            target.knockback(5.0f,
+                    this.getDeltaMovement().x,
+                    this.getDeltaMovement().z);
+        }
+    }
+
+    // Called from LivingDeathEvent in RocketSword.java when a kill is confirmed.
+    // Triggers the face particles and random kill sound at the explosion position.
+    // Only triggers once per explosion — faceTicksRemaining guards against duplicates.
+    public void triggerKillEffects(net.minecraft.server.level.ServerLevel serverLevel) {
+        if (faceTicksRemaining > 0) return;
+
+        useAxolotlFace = this.level().random.nextBoolean();
+        faceTicksRemaining = 80;
+        faceX = this.getX();
+        faceY = this.getY();
+        faceZ = this.getZ();
+
+        // Spawn face particles on top of the rainbow burst
+        spawnExplosionParticles(serverLevel, this.entityData.get(OWNER_NAME), true);
+
+        // Play a random kill sound
+        int index = this.level().random.nextInt(ModSounds.JOJO_KILLS.length);
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                ModSounds.JOJO_KILLS[index].get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+    }
+
+    // Routes explosion particles based on owner name.
+    // willKill=true adds the face on top of the rainbow burst.
+    private void spawnExplosionParticles(net.minecraft.server.level.ServerLevel serverLevel,
+                                         String ownerName, boolean willKill) {
+        if (ownerName.equals("Dev")) { // change back to XxJojolover69xX when done testing
+            // Face only appears if the explosion killed something
+            if (willKill) {
+                if (useAxolotlFace) {
+                    spawnFaceAt(serverLevel, faceX, faceY, faceZ, AXOLOTL_FACE, AXOLOTL_COLORS);
+                } else {
+                    spawnFaceAt(serverLevel, faceX, faceY, faceZ, MYSTERY_FACE, MYSTERY_COLORS);
+                }
+            }
+            // Rainbow burst always appears regardless of kills
+            for (int i = 0; i < 12; i++) {
+                float hue = i / 12.0f;
+                int rgb = java.awt.Color.HSBtoRGB(hue, 1.0f, 1.0f);
+                float r = ((rgb >> 16) & 0xFF) / 255f;
+                float g = ((rgb >> 8) & 0xFF) / 255f;
+                float b = (rgb & 0xFF) / 255f;
+                serverLevel.sendParticles(
+                        new DustParticleOptions(new Vector3f(r, g, b), 2.0f),
+                        this.getX(), this.getY(), this.getZ(),
+                        5, 1.0, 1.0, 1.0, 0.3);
+            }
+        } else if (ownerName.equals("Dexnauter")) {
+            // Single packet of 60 brown particles spread around the explosion center
+            serverLevel.sendParticles(
+                    new DustParticleOptions(new Vector3f(0.4f, 0.2f, 0.0f), 2.0f),
+                    this.getX(), this.getY(), this.getZ(),
+                    60, 1.0, 1.0, 1.0, 0.3);
+        }
+    }
+
+    // Generic face spawner — works for any face grid and color palette.
+    // Called once on impact and then every tick for faceTicksRemaining ticks.
+    private void spawnFaceAt(net.minecraft.server.level.ServerLevel serverLevel,
+                             double cx, double cy, double cz,
+                             int[][] face, float[][] colors) {
+        double scale = 0.4;
+        int rows = face.length;
+        int cols = face[0].length;
+
+        // Center the face on the explosion point, slightly above ground
+        double startX = cx - (cols / 2.0) * scale;
+        double startY = cy + 2.0;
+        double startZ = cz;
+
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                int colorIdx = face[row][col];
+                if (colorIdx == 0) continue;
+
+                float[] c = colors[colorIdx];
+
+                // Small spread (0.01) keeps each pixel tight so the face stays readable
+                serverLevel.sendParticles(
+                        new DustParticleOptions(new Vector3f(c[0], c[1], c[2]), 1.5f),
+                        startX + col * scale,
+                        startY - row * scale,
+                        startZ,
+                        3, 0.01, 0.01, 0.01, 0);
+            }
+        }
+    }
+}
