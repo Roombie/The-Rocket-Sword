@@ -155,7 +155,6 @@ public class RocketSword {
     // This is more reliable than predicting kills before the explosion.
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
-        // Resolve the rocket from either direct hit or explosion area damage
         RocketProjectileEntity rocket = null;
         if (event.getSource().getDirectEntity() instanceof RocketProjectileEntity r) {
             rocket = r;
@@ -165,7 +164,7 @@ public class RocketSword {
         if (rocket == null) return;
 
         String ownerName = rocket.getEntityData().get(RocketProjectileEntity.OWNER_NAME);
-        if (!ownerName.equals(JOJO_PLAYER)) return;
+        if (!ownerName.equals(JOJO_PLAYER) && !ownerName.equals(DEX_PLAYER)) return;
 
         if (rocket.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             rocket.triggerKillEffects(serverLevel);
@@ -173,7 +172,7 @@ public class RocketSword {
     }
 
     // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
-    @EventBusSubscriber(modid = RocketSword.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = RocketSword.MOD_ID, value = Dist.CLIENT)
     static class ClientModEvents {
         @SubscribeEvent
         static void onClientSetup(FMLClientSetupEvent event) {

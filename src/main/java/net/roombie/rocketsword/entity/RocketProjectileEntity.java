@@ -226,21 +226,35 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
     // Triggers the face particles and random kill sound at the explosion position.
     // Only triggers once per explosion — faceTicksRemaining guards against duplicates.
     public void triggerKillEffects(net.minecraft.server.level.ServerLevel serverLevel) {
-        if (faceTicksRemaining > 0) return;
+        String ownerName = this.entityData.get(OWNER_NAME);
 
-        useAxolotlFace = this.level().random.nextBoolean();
-        faceTicksRemaining = 80;
-        faceX = this.getX();
-        faceY = this.getY();
-        faceZ = this.getZ();
+        boolean isJojo = ownerName.equals(RocketSword.JOJO_PLAYER);
+        boolean isDex = ownerName.equals(RocketSword.DEX_PLAYER);
 
-        // Spawn face particles on top of the rainbow burst
-        spawnExplosionParticles(serverLevel, this.entityData.get(OWNER_NAME), true);
+        if (!isJojo && !isDex) return;
 
-        // Play a random kill sound
+        // One-time visual setup only
+        if (isJojo && faceTicksRemaining <= 0) {
+            useAxolotlFace = this.level().random.nextBoolean();
+            faceTicksRemaining = 80;
+            faceX = this.getX();
+            faceY = this.getY();
+            faceZ = this.getZ();
+
+            // Jojo keeps the face effect only once per explosion
+            spawnExplosionParticles(serverLevel, ownerName, true);
+        }
+
+        // Audio plays once per entity killed
         int index = this.level().random.nextInt(ModSounds.JOJO_KILLS.length);
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                 ModSounds.JOJO_KILLS[index].get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+
+        // Optional: keep Dex's own impact sound layered too on each kill
+        if (isDex) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    ModSounds.DEX_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
     }
 
     // Routes explosion particles based on owner name.
