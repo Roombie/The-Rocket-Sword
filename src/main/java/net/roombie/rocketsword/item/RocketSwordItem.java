@@ -2,6 +2,8 @@ package net.roombie.rocketsword.item;
 
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -94,6 +96,10 @@ public class RocketSwordItem extends SwordItem {
         // Store the dash flag directly on the player's persistent data
         // so it's accessible server-side when the fall event fires
         player.getPersistentData().putBoolean("rocketDash", true);
+        // Start the firework trail — PlayerTickEvent in RocketSword.java counts this down
+        player.getPersistentData().putInt("dashTrailTicks", 20);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     private void fireRocket(Level level, Player player, float chargeFactor) {
@@ -101,6 +107,8 @@ public class RocketSwordItem extends SwordItem {
         // shootFromRotation: (shooter, xRot, yRot, roll, speed, inaccuracy)
         rocket.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 2.0f + (1.5f * chargeFactor), 0.5f);
         level.addFreshEntity(rocket);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     private void applyRecoil(Player player) {

@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.roombie.rocketsword.RocketSword;
 import net.roombie.rocketsword.sound.ModSounds;
 import org.joml.Vector3f;
 
@@ -117,13 +118,16 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
             spawnTrailParticles();
         }
 
-        // Keep spawning the chosen face on the server for several ticks after impact
+        // Keep spawning the chosen face on the server for several ticks after impact.
+        // Throttled to every 3 ticks to reduce packet load.
         if (faceTicksRemaining > 0 && !this.level().isClientSide) {
-            if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                if (useAxolotlFace) {
-                    spawnFaceAt(serverLevel, faceX, faceY, faceZ, AXOLOTL_FACE, AXOLOTL_COLORS);
-                } else {
-                    spawnFaceAt(serverLevel, faceX, faceY, faceZ, MYSTERY_FACE, MYSTERY_COLORS);
+            if (this.tickCount % 3 == 0) {
+                if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    if (useAxolotlFace) {
+                        spawnFaceAt(serverLevel, faceX, faceY, faceZ, AXOLOTL_FACE, AXOLOTL_COLORS);
+                    } else {
+                        spawnFaceAt(serverLevel, faceX, faceY, faceZ, MYSTERY_FACE, MYSTERY_COLORS);
+                    }
                 }
             }
             faceTicksRemaining--;
@@ -134,17 +138,17 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
     private void spawnTrailParticles() {
         String ownerName = this.entityData.get(OWNER_NAME);
 
-        if (ownerName.equals("Dev")) { // change back to XxJojolover69xX when done testing
+        if (ownerName.equals(RocketSword.JOJO_PLAYER)) {
             // Rainbow: cycles through hues every 20 ticks
             double hue = (this.tickCount % 20) / 20.0;
-            int rgb = java.awt.Color.HSBtoRGB((float) hue, 1.0f, 1.0f);
+            int rgb = hsbToRgb((float) hue, 1.0f, 1.0f);
             float r = ((rgb >> 16) & 0xFF) / 255f;
             float g = ((rgb >> 8) & 0xFF) / 255f;
             float b = (rgb & 0xFF) / 255f;
             this.level().addParticle(
                     new DustParticleOptions(new Vector3f(r, g, b), 1.0f),
                     this.getX(), this.getY(), this.getZ(), 0, 0, 0);
-        } else if (ownerName.equals("Dexnauter")) {
+        } else if (ownerName.equals(RocketSword.DEX_PLAYER)) {
             // Brown trail
             this.level().addParticle(
                     new DustParticleOptions(new Vector3f(0.4f, 0.2f, 0.0f), 1.0f),
@@ -168,12 +172,12 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                 SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 1.0f, 1.0f);
 
         // Play Dexnauter's custom impact sound on every hit
-        if (ownerName.equals("Dexnauter")) {
+        if (ownerName.equals(RocketSword.DEX_PLAYER)) {
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     ModSounds.DEX_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         }
 
-        if (ownerName.equals("Dexnauter")) {
+        if (ownerName.equals(RocketSword.DEX_PLAYER)) {
             // Skip vanilla explosion visual so only brown particles show
             this.level().explode(this, this.getX(), this.getY(), this.getZ(),
                     2.0f, Level.ExplosionInteraction.NONE);
@@ -243,7 +247,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
     // willKill=true adds the face on top of the rainbow burst.
     private void spawnExplosionParticles(net.minecraft.server.level.ServerLevel serverLevel,
                                          String ownerName, boolean willKill) {
-        if (ownerName.equals("Dev")) { // change back to XxJojolover69xX when done testing
+        if (ownerName.equals(RocketSword.JOJO_PLAYER)) {
             // Face only appears if the explosion killed something
             if (willKill) {
                 if (useAxolotlFace) {
@@ -255,7 +259,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
             // Rainbow burst always appears regardless of kills
             for (int i = 0; i < 12; i++) {
                 float hue = i / 12.0f;
-                int rgb = java.awt.Color.HSBtoRGB(hue, 1.0f, 1.0f);
+                int rgb = hsbToRgb(hue, 1.0f, 1.0f);
                 float r = ((rgb >> 16) & 0xFF) / 255f;
                 float g = ((rgb >> 8) & 0xFF) / 255f;
                 float b = (rgb & 0xFF) / 255f;
@@ -264,7 +268,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                         this.getX(), this.getY(), this.getZ(),
                         5, 1.0, 1.0, 1.0, 0.3);
             }
-        } else if (ownerName.equals("Dexnauter")) {
+        } else if (ownerName.equals(RocketSword.DEX_PLAYER)) {
             // Single packet of 60 brown particles spread around the explosion center
             serverLevel.sendParticles(
                     new DustParticleOptions(new Vector3f(0.4f, 0.2f, 0.0f), 2.0f),
@@ -303,5 +307,23 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                         3, 0.01, 0.01, 0.01, 0);
             }
         }
+    }
+
+    // Inline HSB-to-RGB — avoids the java.awt.Color dependency.
+    // Returns a packed int in 0x00RRGGBB format, same as java.awt.Color.HSBtoRGB.
+    private static int hsbToRgb(float hue, float sat, float brightness) {
+        int h = (int)(hue * 6);
+        float f = hue * 6 - h;
+        float p = brightness * (1 - sat);
+        float q = brightness * (1 - f * sat);
+        float t = brightness * (1 - (1 - f) * sat);
+        return switch (h % 6) {
+            case 0 -> (int)(brightness*255)<<16 | (int)(t*255)<<8 | (int)(p*255);
+            case 1 -> (int)(q*255)<<16 | (int)(brightness*255)<<8 | (int)(p*255);
+            case 2 -> (int)(p*255)<<16 | (int)(brightness*255)<<8 | (int)(t*255);
+            case 3 -> (int)(p*255)<<16 | (int)(q*255)<<8 | (int)(brightness*255);
+            case 4 -> (int)(t*255)<<16 | (int)(p*255)<<8 | (int)(brightness*255);
+            default -> (int)(brightness*255)<<16 | (int)(p*255)<<8 | (int)(q*255);
+        };
     }
 }

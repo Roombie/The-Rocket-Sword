@@ -29,15 +29,19 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(RocketSword.MOD_ID)
 public class RocketSword {
     // Define mod id in a common place for everything to reference
-    public static final String MOD_ID = "rocketswordmod"; // only lowercase characters, no spaces or special characters
-    // Directly reference a slf4j logger
+    public static final String MOD_ID = "rocketswordmod";
     public static final Logger LOGGER = LogUtils.getLogger();
+
+    // Centralized player names — change here only, referenced everywhere else
+    public static final String JOJO_PLAYER = "XxJojolover69xX";
+    public static final String DEX_PLAYER  = "Dexnauter";
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
@@ -116,6 +120,23 @@ public class RocketSword {
         }
     }
 
+    // Spawns firework trail particles behind the player for 20 ticks after a rocket dash.
+    // dashTrailTicks is set in RocketSwordItem.applyRocketDash and counted down here.
+    @SubscribeEvent
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        int ticks = player.getPersistentData().getInt("dashTrailTicks");
+        if (ticks <= 0) return;
+
+        if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            serverLevel.sendParticles(
+                    net.minecraft.core.particles.ParticleTypes.FIREWORK,
+                    player.getX(), player.getY() + 0.5, player.getZ(),
+                    3, 0.2, 0.2, 0.2, 0.05);
+        }
+        player.getPersistentData().putInt("dashTrailTicks", ticks - 1);
+    }
+
     // Reduces left-click damage when the sword is in the fired/broken state.
     // The sword feels weak and unusable until it cools down.
     @SubscribeEvent
@@ -134,13 +155,18 @@ public class RocketSword {
     // This is more reliable than predicting kills before the explosion.
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
-        // Check if the damage source was directly our rocket projectile
-        if (!(event.getSource().getDirectEntity() instanceof RocketProjectileEntity rocket)) return;
+        // Resolve the rocket from either direct hit or explosion area damage
+        RocketProjectileEntity rocket = null;
+        if (event.getSource().getDirectEntity() instanceof RocketProjectileEntity r) {
+            rocket = r;
+        } else if (event.getSource().getEntity() instanceof RocketProjectileEntity r) {
+            rocket = r;
+        }
+        if (rocket == null) return;
 
         String ownerName = rocket.getEntityData().get(RocketProjectileEntity.OWNER_NAME);
-        if (!ownerName.equals("Dev")) return; // change back to XxJojolover69xX
+        if (!ownerName.equals(JOJO_PLAYER)) return;
 
-        // Trigger face particles and kill sound at the rocket's last known position
         if (rocket.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             rocket.triggerKillEffects(serverLevel);
         }
