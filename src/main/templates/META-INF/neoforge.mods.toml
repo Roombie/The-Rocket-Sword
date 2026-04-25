@@ -42,7 +42,7 @@ logoFile="logo.png" #optional
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-authors="Roombie"
+authors="Roombie, Dexnauter"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
