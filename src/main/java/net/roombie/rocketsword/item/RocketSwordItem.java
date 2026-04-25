@@ -13,6 +13,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.roombie.rocketsword.RocketSword;
 import net.roombie.rocketsword.entity.RocketProjectileEntity;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.TooltipFlag;
+import java.util.List;
 
 public class RocketSwordItem extends SwordItem {
 
@@ -36,6 +39,13 @@ public class RocketSwordItem extends SwordItem {
                             ? 1.0f : 0.0f;
                 }
         );
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipData, TooltipFlag tooltipFlag) {
+        tooltipData.add(Component.literal("Tap: Dash forward"));
+        tooltipData.add(Component.literal("Hold: Charge & fire rocket (recoil)"));
+        tooltipData.add(Component.literal("3s cooldown after use"));
     }
 
     // Returns true if the sword is in the fired/broken state
@@ -89,7 +99,7 @@ public class RocketSwordItem extends SwordItem {
 
     private void applyRocketDash(Player player, float chargeFactor) {
         Vec3 look = player.getLookAngle();
-        double power = 0.8D + (1.2D * chargeFactor);
+        double power = 2.0D + (2.5D * chargeFactor);
         player.push(look.x * power, look.y * power + (0.2D * chargeFactor), look.z * power);
         // Mark velocity dirty so the server syncs it to the client
         player.hurtMarked = true;

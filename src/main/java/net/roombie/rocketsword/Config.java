@@ -18,7 +18,7 @@ public class Config {
     // Explosion radius (default 2.0, matches the hardcoded value)
     public static final ModConfigSpec.DoubleValue EXPLOSION_RADIUS = BUILDER
             .comment("Radius of the rocket projectile explosion")
-            .defineInRange("explosionRadius", 2.0, 0.1, 10.0);
+            .defineInRange("explosionRadius", 4.0, 0.1, 10.0);
 
     // Cooldown in ticks after firing (default 60 = 3 seconds)
     public static final ModConfigSpec.IntValue FIRED_COOLDOWN_TICKS = BUILDER
