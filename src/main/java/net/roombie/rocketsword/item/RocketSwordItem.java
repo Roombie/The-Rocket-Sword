@@ -130,4 +130,17 @@ public class RocketSwordItem extends SwordItem {
         // Reset fall distance so the recoil launch counts toward fall damage
         player.fallDistance = 0.0f;
     }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null) {
+            String name = mc.player.getGameProfile().getName();
+            if ((name.equals(RocketSword.DEX_PLAYER) || name.equals(RocketSword.JOJO_PLAYER))
+                    && "es_cl".equals(mc.getLanguageManager().getSelected())) {
+                return Component.literal("Pichula Explosiva");
+            }
+        }
+        return super.getName(stack);
+    }
 }
