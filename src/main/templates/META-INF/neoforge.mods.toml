@@ -46,7 +46,8 @@ authors="Roombie"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-A gift to one of my best online friends ever. Happy Birthday bro!
+A sword that launches rockets and propels you through the air.
+A gift to one of my best online friends ever. Happy Birthday bro!"
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
