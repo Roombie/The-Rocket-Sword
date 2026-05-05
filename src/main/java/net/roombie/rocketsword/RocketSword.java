@@ -68,20 +68,11 @@ public class RocketSword {
         // Register all mod sounds into the game registry
         ModSounds.register(modEventBus);
 
-        // Register custom enchantments via data generation bootstrap
-        modEventBus.addListener(this::onDatapackRegistry);
-
         // Register the item to a creative tab
         modEventBus.addListener(this::addCreative);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
-    }
-
-    // Hooks into NeoForge's data-driven registry so our enchantment JSON is loaded
-    private void onDatapackRegistry(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry event) {
-        // Enchantments in NeoForge 1.21+ are purely data-driven — no Java registration needed.
-        // The JSON files under data/rocketswordmod/enchantment/ are auto-loaded by vanilla.
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

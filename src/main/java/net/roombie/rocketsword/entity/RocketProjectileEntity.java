@@ -87,7 +87,9 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
     // Enchantment levels stored on the entity at fire time
     private int warheadLevel    = 0;
     private int heatseekerLevel = 0;
-    // Locked homing target — set once on tick 1, cleared if target dies
+    // Heatseeker lock — stored as UUID so it survives chunk unload/reload.
+    // Resolved back to a LivingEntity each tick via the level's entity lookup.
+    private java.util.UUID heatseekerTargetId = null;
     private net.minecraft.world.entity.LivingEntity heatseekerTarget = null;
 
     public void setWarheadLevel(int level)    { this.warheadLevel    = level; }
@@ -121,27 +123,44 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
 
     @Override
     public void tick() {
-        super.tick();
-        // Trail particles are client-side only — no need to sync them
-        if (this.level().isClientSide) {
-            spawnTrailParticles();
-        }
-
-        // HEATSEEKER: redirect rocket toward a locked target each tick.
-        // - Re-scans for the nearest hostile every tick until a target is found,
-        //   so a mob that walks into range mid-flight will still get locked on.
-        // - Steering is applied BEFORE super.tick() movement via setDeltaMovement,
-        //   so the corrected velocity is what actually drives the entity this tick.
-        // - Drops the lock if the target dies or runs beyond 48 blocks.
+        // HEATSEEKER: steering is calculated and applied BEFORE super.tick() so the
+        // corrected velocity is what actually moves the entity this tick, not next tick.
+        // - Re-scans every tick until a target is found within 48 blocks.
+        // - Drops the lock if the target dies or runs out of range.
         // - Guards against zero-length velocity to avoid NaN corrupting position.
-        if (!this.level().isClientSide && heatseekerLevel > 0) {
+        // Steering runs on BOTH sides so the client visual matches the server trajectory.
+        // Without this, the rocket appears to fly straight on the client while curving
+        // on the server, causing the explosion to appear in the wrong place visually.
+        if (heatseekerLevel > 0) {
             // Keep scanning until we have a living target in range
             if (heatseekerTarget == null || !heatseekerTarget.isAlive()
                     || heatseekerTarget.distanceToSqr(this) > 48.0 * 48.0) {
                 heatseekerTarget = findNearestTarget(48.0);
+                heatseekerTargetId = heatseekerTarget != null ? heatseekerTarget.getUUID() : null;
+            }
+
+            // If we have a UUID but lost the reference (e.g. chunk reload), re-resolve it
+            if (heatseekerTarget == null && heatseekerTargetId != null
+                    && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                net.minecraft.world.entity.Entity resolved =
+                        serverLevel.getEntity(heatseekerTargetId);
+                if (resolved instanceof net.minecraft.world.entity.LivingEntity le && le.isAlive()) {
+                    heatseekerTarget = le;
+                } else {
+                    heatseekerTargetId = null;
+                }
             }
 
             if (heatseekerTarget != null && heatseekerTarget.isAlive()) {
+                // Apply Glowing so the player can see which mob is locked — server only,
+                // vanilla syncs the effect to the client automatically.
+                if (!this.level().isClientSide) {
+                    heatseekerTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.GLOWING,
+                            3,   // 3 ticks — refreshed every tick while locked, so it stays active
+                            0, false, false));
+                }
+
                 double speed = this.getDeltaMovement().length();
 
                 // Guard: skip steering if the rocket somehow has no velocity yet
@@ -166,13 +185,23 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
 
                     this.setDeltaMovement(steered);
                 }
-                // Cancel gravity while actively homing so the arc doesn't fight the steering
+                // Cancel gravity on both sides so the visual arc matches the server arc
                 this.setNoGravity(true);
             } else {
-                // No target in range — restore gravity and fly straight
+                // No target in range — strip glow, restore gravity, fly straight
+                if (!this.level().isClientSide && heatseekerTarget != null) {
+                    heatseekerTarget.removeEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+                }
                 heatseekerTarget = null;
+                heatseekerTargetId = null;
                 this.setNoGravity(false);
             }
+        }
+
+        super.tick();
+        // Trail particles are client-side only — no need to sync them
+        if (this.level().isClientSide) {
+            spawnTrailParticles();
         }
 
         // Keep spawning the chosen face on the server for several ticks after impact.
@@ -247,6 +276,29 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                     explosionRadius, Level.ExplosionInteraction.MOB);
         }
 
+        // Explicit damage on top of the vanilla explosion so mobs always feel the hit.
+        // Vanilla explosion damage drops off with distance and is blocked by cover —
+        // this flat damage hits everything in the radius consistently.
+        // Base: 6 damage (3 hearts). Warhead scales it up significantly.
+        float bonusDamage = warheadLevel == 0 ? 6.0f
+                : warheadLevel == 1 ? 8.0f
+                  : warheadLevel == 2 ? 11.0f : 15.0f;
+
+        net.minecraft.world.damagesource.DamageSource rocketDamage =
+                this.level().damageSources().explosion(this,
+                        this.getOwner() instanceof net.minecraft.world.entity.LivingEntity le ? le : this);
+
+        double damageRadius = explosionRadius + 1.0;
+        for (net.minecraft.world.entity.LivingEntity mob :
+                this.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                        this.getBoundingBox().inflate(damageRadius),
+                        e -> e != this.getOwner() && e.isAlive())) {
+            // Scale damage by how close the mob is to the center (full damage at center, 50% at edge)
+            double dist = mob.distanceTo(this);
+            float falloff = (float) Math.max(0.5, 1.0 - (dist / damageRadius));
+            mob.hurt(rocketDamage, bonusDamage * falloff);
+        }
+
         if (ownerName.equals(RocketSword.JOJO_PLAYER))
         {
             // Surprise Landing: 67% chance to place a cake on block hits only.
@@ -271,6 +323,10 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
             spawnExplosionParticles(serverLevel, ownerName, false);
         }
 
+        // Strip the Glowing effect from the target on impact so it doesn't linger
+        if (heatseekerTarget != null && heatseekerTarget.isAlive()) {
+            heatseekerTarget.removeEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+        }
         this.discard();
     }
 
@@ -387,14 +443,73 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
     }
 
     /** Returns the nearest LivingEntity (not the owner) within range, or null. */
+    /** Returns the nearest hostile LivingEntity within range, excluding the owner.
+     *  Checks MobCategory.MONSTER (covers Slimes, Ghasts, Shulkers, regular mobs)
+     *  plus explicit checks for bosses (Ender Dragon, Wither) whose category is MONSTER
+     *  already but are listed for clarity. Modded hostile mobs that register under
+     *  MobCategory.MONSTER are also caught automatically. */
+    private static boolean isHostile(net.minecraft.world.entity.LivingEntity e) {
+        net.minecraft.world.entity.MobCategory cat = e.getType().getCategory();
+        return cat == net.minecraft.world.entity.MobCategory.MONSTER
+                || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+                || e instanceof net.minecraft.world.entity.boss.wither.WitherBoss;
+    }
+
+    /**
+     * Finds the best target using an aim-weighted scoring system.
+     *
+     * Score = distanceWeight * normalizedDistance + angleWeight * normalizedAngle
+     * Lower score = better target.
+     *
+     * The cone angle and balance between distance vs aim varies by enchantment level:
+     *   Level I   — 60° cone, 40% aim / 60% distance  (loose assist, mostly nearest)
+     *   Level II  — 40° cone, 60% aim / 40% distance  (balanced, aim matters more)
+     *   Level III — 25° cone, 80% aim / 20% distance  (precision, almost exactly where you point)
+     *
+     * Once locked, the target is never swapped mid-flight — only cleared if it dies
+     * or leaves range, then this method picks fresh.
+     */
     private net.minecraft.world.entity.LivingEntity findNearestTarget(double range) {
+        // Cone half-angle and weight balance per level
+        double maxAngleDeg = heatseekerLevel == 1 ? 60.0 : heatseekerLevel == 2 ? 40.0 : 25.0;
+        double aimWeight   = heatseekerLevel == 1 ? 0.4  : heatseekerLevel == 2 ? 0.6  : 0.8;
+        double distWeight  = 1.0 - aimWeight;
+
+        net.minecraft.world.phys.Vec3 rocketDir = this.getDeltaMovement().normalize();
         net.minecraft.world.phys.AABB box = this.getBoundingBox().inflate(range);
-        return this.level().getEntitiesOfClass(
-                net.minecraft.world.entity.LivingEntity.class, box,
-                e -> e != this.getOwner() && e.isAlive()
-                        && e instanceof net.minecraft.world.entity.monster.Monster
-        ).stream().min(java.util.Comparator.comparingDouble(
-                e -> e.distanceToSqr(this))).orElse(null);
+
+        net.minecraft.world.entity.LivingEntity best = null;
+        double bestScore = Double.MAX_VALUE;
+
+        for (net.minecraft.world.entity.LivingEntity e :
+                this.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                        e -> e != this.getOwner() && e.isAlive() && isHostile(e))) {
+
+            net.minecraft.world.phys.Vec3 toEntity =
+                    e.position().add(0, e.getBbHeight() * 0.5, 0)
+                            .subtract(this.position());
+
+            double dist = toEntity.length();
+            if (dist < 1e-6) continue;
+
+            // Angle between rocket's flight direction and direction to this mob
+            double cosAngle = rocketDir.dot(toEntity.normalize());
+            double angleDeg = Math.toDegrees(Math.acos(Math.min(1.0, Math.max(-1.0, cosAngle))));
+
+            // Reject mobs outside the cone entirely
+            if (angleDeg > maxAngleDeg) continue;
+
+            // Normalize both metrics to [0, 1] within the search area
+            double normalizedDist  = dist / range;
+            double normalizedAngle = angleDeg / maxAngleDeg;
+
+            double score = distWeight * normalizedDist + aimWeight * normalizedAngle;
+            if (score < bestScore) {
+                bestScore = score;
+                best = e;
+            }
+        }
+        return best;
     }
 
     // Inline HSB-to-RGB — avoids the java.awt.Color dependency.

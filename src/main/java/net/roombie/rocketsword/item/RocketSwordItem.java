@@ -32,11 +32,19 @@ public class RocketSwordItem extends SwordItem {
         super(tier, properties);
     }
 
-    // Returns "Pichula Explosiva" when the local client player is DEX_PLAYER and
-    // has the game language set to es_ar. Falls back to the normal translation otherwise.
-    // getName() runs on the client, so Minecraft.getInstance().player is always available.
+    // Returns "Pichula Explosiva" when the local client player is DEX_PLAYER or JOJO_PLAYER
+    // and has the game language set to es_cl. Guarded with a dist check so it never
+    // calls Minecraft.getInstance() on the server, which would crash a dedicated server.
     @Override
     public Component getName(ItemStack stack) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            return getNameClient(stack);
+        }
+        return super.getName(stack);
+    }
+
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private Component getNameClient(ItemStack stack) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player != null) {
             String name = mc.player.getGameProfile().getName();
@@ -68,6 +76,10 @@ public class RocketSwordItem extends SwordItem {
         tooltipData.add(Component.literal("Tap: Dash forward"));
         tooltipData.add(Component.literal("Hold: Charge & fire rocket (recoil)"));
         tooltipData.add(Component.literal("3s cooldown after use"));
+        tooltipData.add(Component.empty());
+        tooltipData.add(Component.literal("Enchantments: Afterburner · Overdrive · Warhead · Heatseeker · Zero-G"));
+        tooltipData.add(Component.empty());
+        tooltipData.add(Component.literal("A gift to one of my best online friends ever. Happy Birthday bro!"));
     }
 
     // Returns true if the sword is in the fired/broken state
@@ -126,8 +138,11 @@ public class RocketSwordItem extends SwordItem {
             // Durability drain: dash costs 2, rocket fire costs 5
             ItemStack heldStack = player.getMainHandItem();
             int durabilityDrain = (chargeDuration < 5) ? 2 : 5;
-            heldStack.hurtAndBreak(durabilityDrain, player,
-                    LivingEntity.getSlotForHand(player.getUsedItemHand()));
+            if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                heldStack.hurtAndBreak(durabilityDrain, serverLevel,
+                        player, item -> player.onEquippedItemBroken(item,
+                                LivingEntity.getSlotForHand(player.getUsedItemHand())));
+            }
         }
     }
 
