@@ -1,25 +1,112 @@
+# Rocket Sword Mod
 
-Installation information
-=======
+**Version:** 1.0.0  
+**Minecraft:** 1.21.1  
+**Mod Loader:** NeoForge 21.1.227  
+**Author:** Roombie  
+**Credits:** Dexnauter — Brainstorming, SFX and Testing
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+---
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+> *A gift to one of my best online friends ever. Happy Birthday bro!*
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+---
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+## What is this mod?
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+The Rocket Sword Mod adds a single powerful weapon to the game — the **Rocket Sword**. It lets you dash through the air, fire explosive rockets, and rocket-jump your way through any situation. Simple concept, a lot of fun.
+
+---
+
+## The Rocket Sword
+
+### How to use
+| Input | Action |
+|---|---|
+| **Tap** (right-click, release quickly) | Dash forward in the direction you're looking |
+| **Hold** (right-click, charge up) | Fire a rocket projectile with recoil that launches you back |
+| **Left-click** (melee) | Small launch boost in your look direction |
+
+- **5 second cooldown** after each use
+- Each use drains **durability** (dash: -2, rocket: -5)
+- The sword visually breaks during cooldown and returns to normal when ready
+
+### Crafting Recipe
+```
+[          |   Blaze Rod   |          ]
+[ Firework |  Fire Charge  | Firework ]
+[          | Diamond Sword |          ]
+```
+
+Requires mid-to-late game materials — you'll need to raid a Nether fortress before you can craft this.
+
+---
+
+## Enchantments
+
+The Rocket Sword supports all standard sword enchantments (Sharpness, Mending, Unbreaking, etc.) plus **5 custom enchantments**:
+
+| Enchantment | Max Level | Effect |
+|---|---|---|
+| **Afterburner** | III | Reduces cooldown by 0.5s per level |
+| **Overdrive** | III | Increases dash and rocket power by 50% per level |
+| **Warhead** | III | Increases explosion radius by 0.5 per level |
+| **Heatseeker** | III | Rocket locks onto the nearest hostile mob and steers toward it |
+| **Zero-G** | I | Negates fall damage after a dash or rocket launch |
+
+> **Note:** Without Zero-G, you will take fall damage from your own rockets. Get the enchantment.
+
+### Commands
+```
+/enchant @s rocketswordmod:afterburner 3
+/enchant @s rocketswordmod:overdrive 3
+/enchant @s rocketswordmod:warhead 3
+/enchant @s rocketswordmod:heatseeker 3
+/enchant @s rocketswordmod:zero_g 1
+```
+
+---
+
+## Language Support
+
+| Language | Locale |
+|---|---|
+| English | `en_us` |
+| Spanish (Argentina) | `es_ar` |
+| Spanish (Chile) | `es_cl` |
+| Spanish (Colombia) | `es_co` |
+| Spanish (Spain) | `es_es` |
+| Spanish (Mexico) | `es_mx` |
+| Spanish (Uruguay) | `es_uy` |
+| Spanish (Venezuela) | `es_ve` |
+
+---
+
+## Installation
+
+1. Install [NeoForge 21.1.227](https://neoforged.net/) for Minecraft 1.21.1
+2. Drop `rocketswordmod-1.0.0.jar` into your `mods/` folder
+3. Launch the game and craft your sword
+
+---
+
+## Building from Source
+
+```bash
+./gradlew build
+```
+
+If you run into missing libraries or dependency issues:
+```bash
+./gradlew --refresh-dependencies
+./gradlew clean build
+```
+
+The built jar will be in `build/libs/`.
+
+---
+
+## Resources
+
+- [NeoForge Documentation](https://docs.neoforged.net/)
+- [NeoForge Discord](https://discord.neoforged.net/)

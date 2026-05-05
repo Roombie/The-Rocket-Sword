@@ -1,3 +1,8 @@
 {
-  "item.rocketswordmod.rocket_sword": "Rocket Sword"
+  "item.rocketswordmod.rocket_sword": "Rocket Sword",
+  "enchantment.rocketswordmod.afterburner": "Afterburner",
+  "enchantment.rocketswordmod.overdrive": "Overdrive",
+  "enchantment.rocketswordmod.warhead": "Warhead",
+  "enchantment.rocketswordmod.heatseeker": "Heatseeker",
+  "enchantment.rocketswordmod.zero_g": "Zero-G"
 }

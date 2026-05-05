@@ -13,17 +13,39 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.roombie.rocketsword.RocketSword;
 import net.roombie.rocketsword.entity.RocketProjectileEntity;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.roombie.rocketsword.enchantment.ModEnchantments;
 import java.util.List;
+import java.util.Optional;
 
 public class RocketSwordItem extends SwordItem {
 
-    // How many ticks the broken/fired state lasts — matches the cooldown (60 ticks = 3 seconds)
-    public static final int FIRED_DURATION = 60;
+    // How many ticks the broken/fired state lasts — matches the cooldown (100 ticks = 5 seconds)
+    public static final int FIRED_DURATION = 100;
 
     public RocketSwordItem(Tier tier, Properties properties) {
         super(tier, properties);
+    }
+
+    // Returns "Pichula Explosiva" when the local client player is DEX_PLAYER and
+    // has the game language set to es_ar. Falls back to the normal translation otherwise.
+    // getName() runs on the client, so Minecraft.getInstance().player is always available.
+    @Override
+    public Component getName(ItemStack stack) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null) {
+            String name = mc.player.getGameProfile().getName();
+            if ((name.equals(RocketSword.DEX_PLAYER) || name.equals(RocketSword.JOJO_PLAYER))
+                    && "es_cl".equals(mc.getLanguageManager().getSelected())) {
+                return Component.literal("Pichula Explosiva");
+            }
+        }
+        return super.getName(stack);
     }
 
     // Registers the "fired" predicate so the model can switch to the broken sprite.
@@ -80,31 +102,50 @@ public class RocketSwordItem extends SwordItem {
         int chargeDuration = this.getUseDuration(stack, player) - timeLeft;
 
         if (!level.isClientSide) {
+            // AFTERBURNER: each level reduces cooldown by 10 ticks (0.5s)
+            int afterburnerLevel = getEnchantLevel(stack, level, ModEnchantments.AFTERBURNER);
+            int cooldown = Math.max(10, FIRED_DURATION - (afterburnerLevel * 10));
+
+            // OVERDRIVE: each level adds 0.5 to dash/rocket power multiplier
+            int overdriveLevel = getEnchantLevel(stack, level, ModEnchantments.OVERDRIVE);
+            float powerBonus = 1.0f + (overdriveLevel * 0.5f);
+
             if (chargeDuration < 5) {
                 // TAP: very quick press releases a dash — no projectile fired.
-                // chargeFactor scales with how briefly it was tapped (0.0 to 1.0)
                 float chargeFactor = Math.min(chargeDuration / 5.0f, 1.0f);
-                applyRocketDash(player, chargeFactor);
+                applyRocketDash(player, chargeFactor, powerBonus);
             } else {
                 // HOLD: fire a rocket projectile forward with recoil pushing player back.
-                // chargeFactor scales with hold duration up to 20 ticks (1 second)
                 float chargeFactor = Math.min(chargeDuration / 20.0f, 1.0f);
-                fireRocket(level, player, chargeFactor);
-                applyRecoil(player);
+                fireRocket(level, player, chargeFactor, powerBonus, stack);
+                applyRecoil(player, powerBonus);
             }
 
-            player.getCooldowns().addCooldown(this, FIRED_DURATION);
+            player.getCooldowns().addCooldown(this, cooldown);
+
+            // Durability drain: dash costs 2, rocket fire costs 5
+            ItemStack heldStack = player.getMainHandItem();
+            int durabilityDrain = (chargeDuration < 5) ? 2 : 5;
+            heldStack.hurtAndBreak(durabilityDrain, player,
+                    LivingEntity.getSlotForHand(player.getUsedItemHand()));
         }
     }
 
-    private void applyRocketDash(Player player, float chargeFactor) {
+    /** Safely reads an enchantment level from the stack — returns 0 if not present. */
+    private int getEnchantLevel(ItemStack stack, Level level,
+                                net.minecraft.resources.ResourceKey<Enchantment> key) {
+        var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        Optional<Holder.Reference<Enchantment>> holder = registry.get(key);
+        return holder.map(h -> EnchantmentHelper.getItemEnchantmentLevel(h, stack)).orElse(0);
+    }
+
+    private void applyRocketDash(Player player, float chargeFactor, float powerBonus) {
         Vec3 look = player.getLookAngle();
-        double power = 2.0D + (2.5D * chargeFactor);
+        double power = (2.0D + (2.5D * chargeFactor)) * powerBonus;
         player.push(look.x * power, look.y * power + (0.2D * chargeFactor), look.z * power);
         // Mark velocity dirty so the server syncs it to the client
         player.hurtMarked = true;
-        // Store the dash flag directly on the player's persistent data
-        // so it's accessible server-side when the fall event fires
+        // Store the dash flag so onLivingFall can check for Zero-G
         player.getPersistentData().putBoolean("rocketDash", true);
         // Start the firework trail — PlayerTickEvent in RocketSword.java counts this down
         player.getPersistentData().putInt("dashTrailTicks", 20);
@@ -112,35 +153,32 @@ public class RocketSwordItem extends SwordItem {
                 SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
-    private void fireRocket(Level level, Player player, float chargeFactor) {
+    private void fireRocket(Level level, Player player, float chargeFactor,
+                            float powerBonus, ItemStack stack) {
         RocketProjectileEntity rocket = new RocketProjectileEntity(level, player);
-        // shootFromRotation: (shooter, xRot, yRot, roll, speed, inaccuracy)
-        rocket.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 2.0f + (1.5f * chargeFactor), 0.5f);
+
+        // WARHEAD: each level adds 0.5 to explosion radius (handled in RocketProjectileEntity)
+        int warheadLevel = getEnchantLevel(stack, level, ModEnchantments.WARHEAD);
+        rocket.setWarheadLevel(warheadLevel);
+
+        // HEATSEEKER: each level increases the homing turn rate
+        int heatseekerLevel = getEnchantLevel(stack, level, ModEnchantments.HEATSEEKER);
+        rocket.setHeatseekerLevel(heatseekerLevel);
+
+        float speed = (2.0f + (1.5f * chargeFactor)) * powerBonus;
+        rocket.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, speed, 0.5f);
         level.addFreshEntity(rocket);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
-    private void applyRecoil(Player player) {
+    private void applyRecoil(Player player, float powerBonus) {
         Vec3 look = player.getLookAngle();
-        double recoilPower = 0.6D;
+        double recoilPower = 0.6D * powerBonus;
         player.push(-look.x * recoilPower, -look.y * recoilPower + 0.1, -look.z * recoilPower);
         // Mark velocity dirty so the server syncs it to the client
         player.hurtMarked = true;
         // Reset fall distance so the recoil launch counts toward fall damage
         player.fallDistance = 0.0f;
-    }
-
-    @Override
-    public Component getName(ItemStack stack) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null) {
-            String name = mc.player.getGameProfile().getName();
-            if ((name.equals(RocketSword.DEX_PLAYER) || name.equals(RocketSword.JOJO_PLAYER))
-                    && "es_cl".equals(mc.getLanguageManager().getSelected())) {
-                return Component.literal("Pichula Explosiva");
-            }
-        }
-        return super.getName(stack);
     }
 }

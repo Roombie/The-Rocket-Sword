@@ -1,3 +1,8 @@
 {
-  "item.rocketswordmod.rocket_sword": "Espada Cohete"
+  "item.rocketswordmod.rocket_sword": "Espada Cohete",
+  "enchantment.rocketswordmod.afterburner": "Poscombustión",
+  "enchantment.rocketswordmod.overdrive": "A Todo Gas",
+  "enchantment.rocketswordmod.warhead": "Cabeza de Guerra",
+  "enchantment.rocketswordmod.heatseeker": "Rastreacalor",
+  "enchantment.rocketswordmod.zero_g": "Cero Gravedad"
 }

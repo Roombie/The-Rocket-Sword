@@ -1,25 +1,28 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "combat",
+  "group": "rocket_sword",
   "pattern": [
-    " R ",
-    " F ",
-    "DBD"
+    " B ",
+    "FSF",
+    " D "
   ],
   "key": {
-    "R": {
-      "item": "minecraft:fire_charge"
-    },
-    "F": {
-      "item": "minecraft:ender_crystal"
-    },
-    "D": {
-      "item": "minecraft:diamond"
-    },
     "B": {
       "item": "minecraft:blaze_rod"
+    },
+    "F": {
+      "item": "minecraft:firework_rocket"
+    },
+    "S": {
+      "item": "minecraft:fire_charge"
+    },
+    "D": {
+      "item": "minecraft:diamond_sword"
     }
   },
   "result": {
-    "id": "rocketswordmod:rocket_sword"
+    "id": "rocketswordmod:rocket_sword",
+    "count": 1
   }
 }

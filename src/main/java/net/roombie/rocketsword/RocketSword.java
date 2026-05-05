@@ -8,6 +8,11 @@ import net.roombie.rocketsword.entity.ModEntities;
 import net.roombie.rocketsword.entity.RocketProjectileEntity;
 import net.roombie.rocketsword.item.ModItems;
 import net.roombie.rocketsword.item.RocketSwordItem;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.roombie.rocketsword.enchantment.ModEnchantments;
 import net.roombie.rocketsword.sound.ModSounds;
 import org.slf4j.Logger;
 
@@ -63,11 +68,20 @@ public class RocketSword {
         // Register all mod sounds into the game registry
         ModSounds.register(modEventBus);
 
+        // Register custom enchantments via data generation bootstrap
+        modEventBus.addListener(this::onDatapackRegistry);
+
         // Register the item to a creative tab
         modEventBus.addListener(this::addCreative);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    }
+
+    // Hooks into NeoForge's data-driven registry so our enchantment JSON is loaded
+    private void onDatapackRegistry(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry event) {
+        // Enchantments in NeoForge 1.21+ are purely data-driven — no Java registration needed.
+        // The JSON files under data/rocketswordmod/enchantment/ are auto-loaded by vanilla.
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -97,27 +111,34 @@ public class RocketSword {
         // Only trigger the rocket boost if the player is holding the Rocket Sword
         if (held.getItem() instanceof RocketSwordItem) {
             Vec3 look = player.getLookAngle();
-            float power = 1.5f;
+            float power = 0.9f;
             // Push the player in their look direction with a slight upward offset
-            player.push(look.x * power, look.y * power + 0.3, look.z * power);
+            player.push(look.x * power, look.y * power + 0.2, look.z * power);
             // Mark velocity as changed so the server syncs it to the client
             player.hurtMarked = true;
         }
     }
 
-    // Cancels fall damage if it was caused by a rocket dash.
-    // The rocketDash tag is set in RocketSwordItem when a dash is performed,
-    // and removed here after the first landing so it only applies once.
+    // Cancels fall damage if it was caused by a rocket dash AND the sword has Zero-G.
+    // Without the enchantment, fall damage applies normally — so Zero-G feels earned.
     @SubscribeEvent
     public void onLivingFall(LivingFallEvent event) {
-        if (event.getEntity() instanceof Player player) {
-            // Check the persistent data tag set by applyRocketDash
-            if (player.getPersistentData().getBoolean("rocketDash")) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (!player.getPersistentData().getBoolean("rocketDash")) return;
+
+        // Always clear the flag so it doesn't carry over to the next fall
+        player.getPersistentData().remove("rocketDash");
+
+        // Only cancel damage if the held Rocket Sword has Zero-G enchanted
+        ItemStack held = player.getMainHandItem();
+        if (!(held.getItem() instanceof RocketSwordItem)) return;
+
+        var registry = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        registry.get(ModEnchantments.ZERO_G).ifPresent(zeroG -> {
+            if (EnchantmentHelper.getItemEnchantmentLevel(zeroG, held) > 0) {
                 event.setCanceled(true);
-                // Remove the tag so it only cancels the one landing after the dash
-                player.getPersistentData().remove("rocketDash");
             }
-        }
+        });
     }
 
     // Spawns firework trail particles behind the player for 20 ticks after a rocket dash.

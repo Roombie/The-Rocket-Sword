@@ -83,6 +83,15 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
 
     // Tracks how many ticks to keep spawning the chosen face after explosion
     private int faceTicksRemaining = 0;
+
+    // Enchantment levels stored on the entity at fire time
+    private int warheadLevel    = 0;
+    private int heatseekerLevel = 0;
+    // Locked homing target — set once on tick 1, cleared if target dies
+    private net.minecraft.world.entity.LivingEntity heatseekerTarget = null;
+
+    public void setWarheadLevel(int level)    { this.warheadLevel    = level; }
+    public void setHeatseekerLevel(int level) { this.heatseekerLevel = level; }
     private double faceX, faceY, faceZ;
     // Stores which face was chosen at explosion time so tick() keeps spawning the same one
     private boolean useAxolotlFace = true;
@@ -116,6 +125,54 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
         // Trail particles are client-side only — no need to sync them
         if (this.level().isClientSide) {
             spawnTrailParticles();
+        }
+
+        // HEATSEEKER: redirect rocket toward a locked target each tick.
+        // - Re-scans for the nearest hostile every tick until a target is found,
+        //   so a mob that walks into range mid-flight will still get locked on.
+        // - Steering is applied BEFORE super.tick() movement via setDeltaMovement,
+        //   so the corrected velocity is what actually drives the entity this tick.
+        // - Drops the lock if the target dies or runs beyond 48 blocks.
+        // - Guards against zero-length velocity to avoid NaN corrupting position.
+        if (!this.level().isClientSide && heatseekerLevel > 0) {
+            // Keep scanning until we have a living target in range
+            if (heatseekerTarget == null || !heatseekerTarget.isAlive()
+                    || heatseekerTarget.distanceToSqr(this) > 48.0 * 48.0) {
+                heatseekerTarget = findNearestTarget(48.0);
+            }
+
+            if (heatseekerTarget != null && heatseekerTarget.isAlive()) {
+                double speed = this.getDeltaMovement().length();
+
+                // Guard: skip steering if the rocket somehow has no velocity yet
+                if (speed > 1e-6) {
+                    // Turn rate per level: I=0.08, II=0.16, III=0.28
+                    float turnRate = heatseekerLevel == 1 ? 0.08f
+                            : heatseekerLevel == 2 ? 0.16f : 0.28f;
+
+                    net.minecraft.world.phys.Vec3 toTarget =
+                            heatseekerTarget.position()
+                                    .add(0, heatseekerTarget.getBbHeight() * 0.5, 0)
+                                    .subtract(this.position()).normalize();
+
+                    net.minecraft.world.phys.Vec3 current = this.getDeltaMovement().scale(1.0 / speed);
+
+                    // Blend current direction toward target and restore original speed
+                    net.minecraft.world.phys.Vec3 steered = new net.minecraft.world.phys.Vec3(
+                            current.x + (toTarget.x - current.x) * turnRate,
+                            current.y + (toTarget.y - current.y) * turnRate,
+                            current.z + (toTarget.z - current.z) * turnRate
+                    ).normalize().scale(speed);
+
+                    this.setDeltaMovement(steered);
+                }
+                // Cancel gravity while actively homing so the arc doesn't fight the steering
+                this.setNoGravity(true);
+            } else {
+                // No target in range — restore gravity and fly straight
+                heatseekerTarget = null;
+                this.setNoGravity(false);
+            }
         }
 
         // Keep spawning the chosen face on the server for several ticks after impact.
@@ -177,14 +234,17 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                     ModSounds.DEX_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         }
 
+        // WARHEAD: each level adds 0.5 to the explosion radius
+        float explosionRadius = 2.0f + (warheadLevel * 0.5f);
+
         if (ownerName.equals(RocketSword.DEX_PLAYER)) {
             // Skip vanilla explosion visual so only brown particles show
             this.level().explode(this, this.getX(), this.getY(), this.getZ(),
-                    2.0f, Level.ExplosionInteraction.NONE);
+                    explosionRadius, Level.ExplosionInteraction.NONE);
         } else {
             // Everyone else gets the normal explosion visual
             this.level().explode(this, this.getX(), this.getY(), this.getZ(),
-                    2.0f, Level.ExplosionInteraction.MOB);
+                    explosionRadius, Level.ExplosionInteraction.MOB);
         }
 
         if (ownerName.equals(RocketSword.JOJO_PLAYER))
@@ -324,6 +384,17 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                         3, 0.01, 0.01, 0.01, 0);
             }
         }
+    }
+
+    /** Returns the nearest LivingEntity (not the owner) within range, or null. */
+    private net.minecraft.world.entity.LivingEntity findNearestTarget(double range) {
+        net.minecraft.world.phys.AABB box = this.getBoundingBox().inflate(range);
+        return this.level().getEntitiesOfClass(
+                net.minecraft.world.entity.LivingEntity.class, box,
+                e -> e != this.getOwner() && e.isAlive()
+                        && e instanceof net.minecraft.world.entity.monster.Monster
+        ).stream().min(java.util.Comparator.comparingDouble(
+                e -> e.distanceToSqr(this))).orElse(null);
     }
 
     // Inline HSB-to-RGB — avoids the java.awt.Color dependency.
