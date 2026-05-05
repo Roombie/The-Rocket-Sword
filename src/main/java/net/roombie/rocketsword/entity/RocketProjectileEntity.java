@@ -187,25 +187,28 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                     2.0f, Level.ExplosionInteraction.MOB);
         }
 
+        if (ownerName.equals(RocketSword.JOJO_PLAYER))
+        {
+            // Surprise Landing: 67% chance to place a cake on block hits only.
+            // Placed AFTER the explosion so it is never destroyed by it.
+            if (result.getType() == HitResult.Type.BLOCK && this.level().random.nextFloat() < 0.67f) {
+                // Check the block above the impact surface — the surface itself is solid ground,
+                // so the cake goes on top of it
+                net.minecraft.core.BlockPos impactPos = net.minecraft.core.BlockPos.containing(
+                        this.getX(), this.getY(), this.getZ());
+                net.minecraft.core.BlockPos cakePos = impactPos.above();
+                if (this.level().getBlockState(cakePos).isAir()) {
+                    this.level().setBlock(cakePos,
+                            net.minecraft.world.level.block.Blocks.CAKE.defaultBlockState(),
+                            3);
+                }
+            }
+        }
+
         // Spawn base explosion particles — face and kill sound are handled
         // by LivingDeathEvent in RocketSword.java for accurate kill detection
         if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             spawnExplosionParticles(serverLevel, ownerName, false);
-        }
-
-        // Surprise Landing: 67% chance to place a cake on block hits only.
-        // Placed AFTER the explosion so it is never destroyed by it.
-        if (result.getType() == HitResult.Type.BLOCK && this.level().random.nextFloat() < 0.67f) {
-            // Check the block above the impact surface — the surface itself is solid ground,
-            // so the cake goes on top of it
-            net.minecraft.core.BlockPos impactPos = net.minecraft.core.BlockPos.containing(
-                    this.getX(), this.getY(), this.getZ());
-            net.minecraft.core.BlockPos cakePos = impactPos.above();
-            if (this.level().getBlockState(cakePos).isAir()) {
-                this.level().setBlock(cakePos,
-                        net.minecraft.world.level.block.Blocks.CAKE.defaultBlockState(),
-                        3);
-            }
         }
 
         this.discard();
