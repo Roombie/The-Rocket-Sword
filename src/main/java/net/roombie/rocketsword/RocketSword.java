@@ -120,14 +120,18 @@ public class RocketSword {
         // Always clear the flag so it doesn't carry over to the next fall
         player.getPersistentData().remove("rocketDash");
 
-        // Only cancel damage if the held Rocket Sword has Zero-G enchanted
-        ItemStack held = player.getMainHandItem();
-        if (!(held.getItem() instanceof RocketSwordItem)) return;
-
+        // Scan the entire inventory for any Rocket Sword with Zero-G — not just
+        // the main hand. Switching items mid-air is natural in Minecraft and
+        // shouldn't cause death if the player has Zero-G on their sword.
         var registry = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         registry.get(ModEnchantments.ZERO_G).ifPresent(zeroG -> {
-            if (EnchantmentHelper.getItemEnchantmentLevel(zeroG, held) > 0) {
-                event.setCanceled(true);
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                ItemStack stack = player.getInventory().getItem(i);
+                if (stack.getItem() instanceof RocketSwordItem
+                        && EnchantmentHelper.getItemEnchantmentLevel(zeroG, stack) > 0) {
+                    event.setCanceled(true);
+                    return;
+                }
             }
         });
     }

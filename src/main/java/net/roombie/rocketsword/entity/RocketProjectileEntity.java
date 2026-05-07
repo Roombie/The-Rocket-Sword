@@ -121,6 +121,18 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
         return Items.FIREWORK_ROCKET;
     }
 
+    // Permanently exclude the owner from collision so close-range shots never
+    // explode on the player who fired them. ThrowableItemProjectile only ignores
+    // the owner briefly by default, which causes self-hits at close range.
+    // Also requires the rocket to have travelled at least 5 ticks before it can
+    // hit anything — gives it time to clear the player's hitbox on spawn.
+    @Override
+    protected boolean canHitEntity(net.minecraft.world.entity.Entity target) {
+        if (target == this.getOwner()) return false;
+        if (this.tickCount < 5) return false;
+        return super.canHitEntity(target);
+    }
+
     @Override
     public void tick() {
         // HEATSEEKER: steering is calculated and applied BEFORE super.tick() so the
@@ -289,10 +301,11 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                         this.getOwner() instanceof net.minecraft.world.entity.LivingEntity le ? le : this);
 
         double damageRadius = explosionRadius + 1.0;
+        net.minecraft.world.entity.Entity owner = this.getOwner();
         for (net.minecraft.world.entity.LivingEntity mob :
                 this.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                         this.getBoundingBox().inflate(damageRadius),
-                        e -> e != this.getOwner() && e.isAlive())) {
+                        e -> e != owner && e.isAlive())) {
             // Scale damage by how close the mob is to the center (full damage at center, 50% at edge)
             double dist = mob.distanceTo(this);
             float falloff = (float) Math.max(0.5, 1.0 - (dist / damageRadius));

@@ -76,10 +76,6 @@ public class RocketSwordItem extends SwordItem {
         tooltipData.add(Component.literal("Tap: Dash forward"));
         tooltipData.add(Component.literal("Hold: Charge & fire rocket (recoil)"));
         tooltipData.add(Component.literal("3s cooldown after use"));
-        tooltipData.add(Component.empty());
-        tooltipData.add(Component.literal("Enchantments: Afterburner · Overdrive · Warhead · Heatseeker · Zero-G"));
-        tooltipData.add(Component.empty());
-        tooltipData.add(Component.literal("A gift to one of my best online friends ever. Happy Birthday bro!"));
     }
 
     // Returns true if the sword is in the fired/broken state

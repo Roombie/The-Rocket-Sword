@@ -10,7 +10,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.roombie.rocketsword.RocketSword;
 
-public class ModEnchantments {
+    public class ModEnchantments {
 
     // Resource keys
     public static final ResourceKey<Enchantment> AFTERBURNER = key("afterburner");
