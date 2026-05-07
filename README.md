@@ -1,4 +1,4 @@
-# Rocket Sword Mod
+# 🚀 Rocket Sword Mod
 
 **Version:** 1.0.0  
 **Minecraft:** 1.21.1  
@@ -33,9 +33,9 @@ The Rocket Sword Mod adds a single powerful weapon to the game — the **Rocket 
 
 ### Crafting Recipe
 ```
-[          |   Blaze Rod   |          ]
-[ Firework |  Fire Charge  | Firework ]
-[          | Diamond Sword |          ]
+[        Blaze Rod        ]
+[ Firework | Fire Charge | Firework ]
+[       Diamond Sword     ]
 ```
 
 Requires mid-to-late game materials — you'll need to raid a Nether fortress before you can craft this.
@@ -110,3 +110,9 @@ The built jar will be in `build/libs/`.
 
 - [NeoForge Documentation](https://docs.neoforged.net/)
 - [NeoForge Discord](https://discord.neoforged.net/)
+
+---
+
+## License
+
+© 2025 Roombie. You are free to include this mod in modpacks as long as you credit the author and link to the original Modrinth page. Please do not reupload or redistribute the mod files directly.
