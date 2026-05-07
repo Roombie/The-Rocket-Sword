@@ -75,7 +75,6 @@ public class RocketSwordItem extends SwordItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipData, TooltipFlag tooltipFlag) {
         tooltipData.add(Component.literal("Tap: Dash forward"));
         tooltipData.add(Component.literal("Hold: Charge & fire rocket (recoil)"));
-        tooltipData.add(Component.literal("3s cooldown after use"));
     }
 
     // Returns true if the sword is in the fired/broken state
