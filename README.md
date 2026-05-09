@@ -1,4 +1,4 @@
-# 🚀 Rocket Sword Mod
+# The Rocket Sword Mod
 
 **Version:** 1.0.0  
 **Minecraft:** 1.21.1  
