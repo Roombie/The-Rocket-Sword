@@ -8,8 +8,9 @@
         "${mod_author}"
     ],
     "contact": {
-        "homepage": "https://fabricmc.net/",
-        "sources": "https://github.com/FabricMC/fabric-example-mod"
+        "homepage": "https://github.com/Roombie/The-Rocket-Sword",
+        "sources": "https://github.com/Roombie/The-Rocket-Sword",
+        "issues": "https://github.com/Roombie/The-Rocket-Sword/issues"
     },
     "license": "${license}",
     "icon": "${mod_id}.png",
@@ -17,6 +18,9 @@
     "entrypoints": {
         "main": [
             "net.roombie.rocketsword.RocketSwordFabric"
+        ],
+        "client": [
+            "net.roombie.rocketsword.client.RocketSwordFabricClient"
         ]
     },
     "mixins": [

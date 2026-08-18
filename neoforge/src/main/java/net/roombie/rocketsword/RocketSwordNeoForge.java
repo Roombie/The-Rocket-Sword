@@ -3,6 +3,9 @@ package net.roombie.rocketsword;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.roombie.rocketsword.entity.NeoForgeModEntities;
+import net.roombie.rocketsword.item.NeoForgeModItems;
+import net.roombie.rocketsword.sound.NeoForgeModSounds;
 
 @Mod(Constants.MOD_ID)
 public class RocketSwordNeoForge {
@@ -14,8 +17,13 @@ public class RocketSwordNeoForge {
         // project.
 
         // Use NeoForge to bootstrap the Common mod.
-        Constants.LOG.info("Hello NeoForge world!");
-        CommonClass.init();
-
+        Constants.LOG.info("Loading The Rocket Sword on NeoForge");
+        NeoForgeModItems.register(eventBus);
+        NeoForgeModSounds.register(eventBus);
+        NeoForgeModEntities.register(eventBus);
+        Constants.LOG.info(
+                "Loaded {} on NeoForge",
+                Constants.MOD_NAME
+        );
     }
 }

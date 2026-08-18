@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_blaze_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "minecraft:blaze_rod" }]
+      }
+    },
+    "has_diamond_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": "minecraft:diamond_sword" }]
+      }
+    }
+  },
+  "requirements": [["has_blaze_rod", "has_diamond_sword"]],
+  "rewards": {
+    "recipes": ["rocketswordmod:rocket_sword"]
+  }
+}

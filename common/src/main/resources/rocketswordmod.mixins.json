@@ -4,10 +4,10 @@
   "package": "net.roombie.rocketsword.mixin",
   "refmap": "${mod_id}.refmap.json",
   "compatibilityLevel": "JAVA_18",
-  "mixins": [],
-  "client": [
-    "MixinMinecraft"
+  "mixins": [
+    "LivingEntityMixin"
   ],
+  "client": [],
   "server": [],
   "injectors": {
     "defaultRequire": 1

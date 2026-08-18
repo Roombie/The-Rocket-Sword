@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "rocketswordmod:item/rocket_sword"
+  },
+  "overrides": [
+    {
+      "predicate": { "rocketswordmod:fired": 1.0 },
+      "model": "rocketswordmod:item/rocket_sword_broken"
+    }
+  ]
+}

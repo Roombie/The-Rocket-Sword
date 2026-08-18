@@ -4,3 +4,49 @@ plugins {
     // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
     id 'net.neoforged.moddev' version '2.0.49-beta' apply false
 }
+
+tasks.register('releaseJars', Copy) {
+
+    dependsOn(
+            ':fabric:build',
+            ':neoforge:build',
+            ':forge:build'
+    )
+
+    doFirst {
+        delete(
+                layout.buildDirectory.dir('release')
+        )
+    }
+
+    into(
+            layout.buildDirectory.dir('release')
+    )
+
+    from(
+            project(':fabric')
+                    .layout
+                    .buildDirectory
+                    .dir('libs')
+    ) {
+        include "${mod_id}-fabric-${minecraft_version}-${version}.jar"
+    }
+
+    from(
+            project(':neoforge')
+                    .layout
+                    .buildDirectory
+                    .dir('libs')
+    ) {
+        include "${mod_id}-neoforge-${minecraft_version}-${version}.jar"
+    }
+
+    from(
+            project(':forge')
+                    .layout
+                    .buildDirectory
+                    .dir('libs')
+    ) {
+        include "${mod_id}-forge-${minecraft_version}-${version}.jar"
+    }
+}

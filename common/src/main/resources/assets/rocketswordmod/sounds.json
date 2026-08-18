@@ -1,0 +1,23 @@
+{
+  "jojo_kill_1":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_1",  "stream": false }] },
+  "jojo_kill_2":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_2",  "stream": false }] },
+  "jojo_kill_3":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_3",  "stream": false }] },
+  "jojo_kill_4":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_4",  "stream": false }] },
+  "jojo_kill_5":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_5",  "stream": false }] },
+  "jojo_kill_6":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_6",  "stream": false }] },
+  "jojo_kill_7":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_7",  "stream": false }] },
+  "jojo_kill_8":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_8",  "stream": false }] },
+  "jojo_kill_9":  { "sounds": [{ "name": "rocketswordmod:jojo_kill_9",  "stream": false }] },
+  "jojo_kill_10": { "sounds": [{ "name": "rocketswordmod:jojo_kill_10", "stream": false }] },
+  "jojo_kill_11": { "sounds": [{ "name": "rocketswordmod:jojo_kill_11", "stream": false }] },
+  "jojo_kill_12": { "sounds": [{ "name": "rocketswordmod:jojo_kill_12", "stream": false }] },
+  "jojo_kill_13": { "sounds": [{ "name": "rocketswordmod:jojo_kill_13", "stream": false }] },
+  "jojo_kill_14": { "sounds": [{ "name": "rocketswordmod:jojo_kill_14", "stream": false }] },
+  "jojo_kill_15": { "sounds": [{ "name": "rocketswordmod:jojo_kill_15", "stream": false }] },
+  "jojo_kill_16": { "sounds": [{ "name": "rocketswordmod:jojo_kill_16", "stream": false }] },
+  "jojo_kill_17": { "sounds": [{ "name": "rocketswordmod:jojo_kill_17", "stream": false }] },
+  "jojo_kill_18": { "sounds": [{ "name": "rocketswordmod:jojo_kill_18", "stream": false }] },
+  "jojo_kill_19": { "sounds": [{ "name": "rocketswordmod:jojo_kill_19", "stream": false }] },
+  "jojo_kill_20": { "sounds": [{ "name": "rocketswordmod:jojo_kill_20", "stream": false }] },
+  "dex_impact":   { "sounds": [{ "name": "rocketswordmod:echo_fart",   "stream": false }] }
+}

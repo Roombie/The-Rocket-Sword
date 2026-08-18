@@ -1,0 +1,11 @@
+{
+  "anvil_cost": 4,
+  "description": { "translate": "enchantment.rocketswordmod.afterburner" },
+  "max_cost": { "base": 60, "per_level_above_first": 8 },
+  "max_level": 3,
+  "min_cost": { "base": 10, "per_level_above_first": 8 },
+  "supported_items": "#minecraft:enchantable/sword",
+  "primary_items": "#minecraft:enchantable/sword",
+  "slots": ["mainhand"],
+  "weight": 5
+}

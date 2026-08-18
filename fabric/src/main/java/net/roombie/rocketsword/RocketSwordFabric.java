@@ -1,6 +1,10 @@
 package net.roombie.rocketsword;
 
 import net.fabricmc.api.ModInitializer;
+import net.roombie.rocketsword.entity.FabricModEntities;
+import net.roombie.rocketsword.event.FabricRocketSwordEvents;
+import net.roombie.rocketsword.item.FabricModItems;
+import net.roombie.rocketsword.sound.FabricModSounds;
 
 public class RocketSwordFabric implements ModInitializer {
     
@@ -12,7 +16,14 @@ public class RocketSwordFabric implements ModInitializer {
         // project.
 
         // Use Fabric to bootstrap the Common mod.
-        Constants.LOG.info("Hello Fabric world!");
-        CommonClass.init();
+        Constants.LOG.info("Loading The Rocket Sword on Fabric");
+        FabricModItems.register();
+        FabricModSounds.register();
+        FabricModEntities.register();
+        FabricRocketSwordEvents.register();
+        Constants.LOG.info(
+                "Loaded {} on Fabric",
+                Constants.MOD_NAME
+        );
     }
 }

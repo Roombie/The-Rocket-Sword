@@ -1,106 +1,103 @@
 package net.roombie.rocketsword.enchantment;
 
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.roombie.rocketsword.RocketSword;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Level;
 
-    public class ModEnchantments {
+import net.roombie.rocketsword.Constants;
 
-    // Resource keys
-    public static final ResourceKey<Enchantment> AFTERBURNER = key("afterburner");
-    public static final ResourceKey<Enchantment> OVERDRIVE   = key("overdrive");
-    public static final ResourceKey<Enchantment> WARHEAD     = key("warhead");
-    public static final ResourceKey<Enchantment> HEATSEEKER  = key("heatseeker");
-    public static final ResourceKey<Enchantment> ZERO_G      = key("zero_g");
+import java.util.Optional;
 
-    private static ResourceKey<Enchantment> key(String name) {
-        return ResourceKey.create(Registries.ENCHANTMENT,
-                ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, name));
+public final class ModEnchantments {
+
+    public static final ResourceKey<Enchantment> AFTERBURNER =
+            key("afterburner");
+
+    public static final ResourceKey<Enchantment> OVERDRIVE =
+            key("overdrive");
+
+    public static final ResourceKey<Enchantment> WARHEAD =
+            key("warhead");
+
+    public static final ResourceKey<Enchantment> HEATSEEKER =
+            key("heatseeker");
+
+    public static final ResourceKey<Enchantment> ZERO_G =
+            key("zero_g");
+
+
+    /*
+     * ============================================================
+     * ENCHANTMENT KEY CREATION
+     * ============================================================
+     */
+
+    private static ResourceKey<Enchantment> key(
+            String name
+    ) {
+
+        return ResourceKey.create(
+                Registries.ENCHANTMENT,
+                ResourceLocation.fromNamespaceAndPath(
+                        Constants.MOD_ID,
+                        name
+                )
+        );
     }
 
-    /**
-     * Bootstrap is called by the data provider to generate enchantment JSON files.
-     * All five enchantments are registered here with their max levels,
-     * rarity, and which items they can be applied to.
+
+    /*
+     * ============================================================
+     * GET ENCHANTMENT LEVEL
+     * ============================================================
+     *
+     * Minecraft 1.21 enchantments are datapack registry objects,
+     * so we first obtain the enchantment registry from the
+     * current Level.
+     *
+     * Then we resolve our ResourceKey into the actual
+     * Holder<Enchantment> and ask Minecraft for the level
+     * present on this ItemStack.
      */
-    public static void bootstrap(BootstrapContext<Enchantment> ctx) {
-        HolderGetter<Enchantment> enchantments = ctx.lookup(Registries.ENCHANTMENT);
 
-        // AFTERBURNER — reduces cooldown per level (applied in RocketSwordItem)
-        // Max level 3, rare, swords only
-        ctx.register(AFTERBURNER, Enchantment.enchantment(
-                        Enchantment.definition(
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                5,    // weight (rarity) — lower = rarer
-                                3,    // max level
-                                Enchantment.dynamicCost(10, 8),
-                                Enchantment.dynamicCost(60, 8),
-                                4,    // anvil cost
-                                EquipmentSlotGroup.bySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
-                        ))
-                .build(ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, "afterburner")));
+    public static int getLevel(
+            ItemStack stack,
+            Level level,
+            ResourceKey<Enchantment> key
+    ) {
 
-        // OVERDRIVE — increases dash/rocket power and recoil per level
-        ctx.register(OVERDRIVE, Enchantment.enchantment(
-                        Enchantment.definition(
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                3,
-                                3,
-                                Enchantment.dynamicCost(15, 9),
-                                Enchantment.dynamicCost(65, 9),
-                                6,
-                                EquipmentSlotGroup.bySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
-                        ))
-                .build(ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, "overdrive")));
+        var registry =
+                level.registryAccess()
+                        .lookupOrThrow(
+                                Registries.ENCHANTMENT
+                        );
 
-        // WARHEAD — increases rocket explosion damage/radius per level
-        ctx.register(WARHEAD, Enchantment.enchantment(
-                        Enchantment.definition(
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                3,
-                                3,
-                                Enchantment.dynamicCost(15, 9),
-                                Enchantment.dynamicCost(65, 9),
-                                6,
-                                EquipmentSlotGroup.bySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
-                        ))
-                .build(ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, "warhead")));
 
-        // HEATSEEKER — rocket curves toward nearest mob per level
-        ctx.register(HEATSEEKER, Enchantment.enchantment(
-                        Enchantment.definition(
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                2,
-                                3,
-                                Enchantment.dynamicCost(20, 10),
-                                Enchantment.dynamicCost(70, 10),
-                                8,
-                                EquipmentSlotGroup.bySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
-                        ))
-                .build(ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, "heatseeker")));
+        Optional<Holder.Reference<Enchantment>> holder =
+                registry.get(key);
 
-        // ZERO_G — negates fall damage after a dash or rocket launch
-        ctx.register(ZERO_G, Enchantment.enchantment(
-                        Enchantment.definition(
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                ctx.lookup(Registries.ITEM).getOrThrow(ItemTags.SWORDS),
-                                4,
-                                1,    // max level 1 — you either have it or you don't
-                                Enchantment.dynamicCost(25, 0),
-                                Enchantment.dynamicCost(75, 0),
-                                8,
-                                EquipmentSlotGroup.bySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
-                        ))
-                .build(ResourceLocation.fromNamespaceAndPath(RocketSword.MOD_ID, "zero_g")));
+
+        return holder
+                .map(
+                        enchantment ->
+                                EnchantmentHelper
+                                        .getItemEnchantmentLevel(
+                                                enchantment,
+                                                stack
+                                        )
+                )
+                .orElse(0);
+    }
+
+
+    /*
+     * Utility-only class.
+     */
+    private ModEnchantments() {
     }
 }
