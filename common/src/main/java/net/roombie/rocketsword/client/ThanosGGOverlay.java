@@ -12,17 +12,12 @@ import net.minecraft.util.Mth;
 import net.roombie.rocketsword.Constants;
 import net.roombie.rocketsword.sound.ModSounds;
 
+/**
+ * Plays the client-side Thanos GG overlay animation and its accompanying sound.
+ */
 public final class ThanosGGOverlay {
 
-    /*
-     * ============================================================
-     * VIDEO
-     * ============================================================
-     *
-     * El MP4 fue convertido a 69 PNGs a 10 FPS.
-     *
-     * 69 frames × 100 ms = 6.9 segundos.
-     */
+    // The source video was converted to 69 PNG frames at 10 FPS (6.9 seconds).
 
     private static final int FRAME_COUNT = 69;
 
@@ -65,9 +60,7 @@ public final class ThanosGGOverlay {
     }
 
 
-    /*
-     * -1 significa que la animación no está activa.
-     */
+    // A negative value means the animation is inactive.
     private static long startTimeMs = -1L;
 
 
@@ -119,9 +112,7 @@ public final class ThanosGGOverlay {
                         - startTimeMs;
 
 
-        /*
-         * Finalizar después de 6.9 segundos.
-         */
+        // Stop once the final frame duration has elapsed.
         if (elapsed >= DURATION_MS) {
 
             startTimeMs = -1L;
@@ -130,12 +121,7 @@ public final class ThanosGGOverlay {
         }
 
 
-        /*
-         * Progreso general:
-         *
-         * 0.0 → comienzo
-         * 1.0 → final
-         */
+        // Overall animation progress: 0.0 at the start, 1.0 at the end.
         float progress =
                 Mth.clamp(
                         elapsed
@@ -145,11 +131,7 @@ public final class ThanosGGOverlay {
                 );
 
 
-        /*
-         * ========================================================
-         * FRAME ACTUAL
-         * ========================================================
-         */
+        // Select the frame corresponding to the elapsed animation time.
 
         int frameIndex =
                 Math.min(
@@ -158,18 +140,7 @@ public final class ThanosGGOverlay {
                 );
 
 
-        /*
-         * ========================================================
-         * OPACITY
-         * ========================================================
-         *
-         * Pedido original:
-         *
-         * 10% → 50%
-         *
-         * Hacemos que llegue a 50% durante aproximadamente
-         * el primer 35% de la animación.
-         */
+        // Fade from 10% to 50% opacity during roughly the first 35% of the animation.
 
         float fadeProgress =
                 Mth.clamp(
@@ -187,15 +158,7 @@ public final class ThanosGGOverlay {
                 );
 
 
-        /*
-         * ========================================================
-         * SCALE
-         * ========================================================
-         *
-         * Empieza en 70% y termina en 115%.
-         *
-         * Usamos easing cúbico para que no crezca linealmente.
-         */
+        // Scale from 70% to 115% using cubic easing for a smoother expansion.
 
         float eased =
                 1.0f
@@ -213,13 +176,7 @@ public final class ThanosGGOverlay {
                 );
 
 
-        /*
-         * ========================================================
-         * SQUASH / STRETCH
-         * ========================================================
-         *
-         * Oscilación pequeña que desaparece progresivamente.
-         */
+        // Apply a subtle squash-and-stretch oscillation that fades out over time.
 
         float squash =
                 (float) Math.sin(
@@ -253,9 +210,7 @@ public final class ThanosGGOverlay {
                 );
 
 
-        /*
-         * Mantenerlo centrado.
-         */
+        // Keep the scaled frame centered on the HUD.
 
         int x =
                 (
@@ -310,10 +265,7 @@ public final class ThanosGGOverlay {
         );
 
 
-        /*
-         * IMPORTANT:
-         * Restaurar color para no afectar el resto del HUD.
-         */
+        // Restore the render color so the overlay does not tint the rest of the HUD.
 
         graphics.setColor(
                 1.0f,

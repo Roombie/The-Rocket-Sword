@@ -8,22 +8,19 @@ import net.roombie.rocketsword.Constants;
 
 import java.util.UUID;
 
+/**
+ * Selects a deterministic subset of normal zombies for the Dex Zombie
+ * texture Easter egg.
+ */
 public final class DexZombieEasterEgg {
 
     // SETTINGS
 
-    /*
-     * 2% = aproximadamente 1 de cada 50 zombies.
-     */
+    // 2% is approximately one out of every 50 zombies.
     private static final int CHANCE_PERCENT = 2;
 
 
-    /*
-     * Déjalo true mientras probamos.
-     *
-     * true  = todos los zombies normales tendrán Dex
-     * false = solamente 2%
-     */
+    // Enable only for local testing. When false, the normal 2% chance applies.
     private static final boolean FORCE_FOR_TESTING = false;
 
 
@@ -46,22 +43,9 @@ public final class DexZombieEasterEgg {
     ) {
 
         /*
-         * ========================================================
-         * ONLY NORMAL ZOMBIES
-         * ========================================================
-         *
-         * AbstractZombieRenderer también es utilizado por otras
-         * variantes de Zombie.
-         *
-         * No queremos modificar:
-         *
-         * - Husks
-         * - Drowned
-         * - otras variantes
-         *
-         * Solamente:
-         *
-         * minecraft:zombie
+         * AbstractZombieRenderer also renders zombie variants. Limit this
+         * Easter egg to the base minecraft:zombie entity type so husks,
+         * drowned, and other variants keep their normal textures.
          */
 
         if (
@@ -83,16 +67,8 @@ public final class DexZombieEasterEgg {
 
 
         /*
-         * ========================================================
-         * STABLE PER-ENTITY CHANCE
-         * ========================================================
-         *
-         * Utilizamos el UUID del zombie.
-         *
-         * NO utilizamos Random cada frame.
-         *
-         * Por eso un zombie que fue seleccionado como Dex seguirá
-         * siendo Dex durante toda su existencia.
+         * Derive the roll from the zombie UUID instead of using Random every
+         * frame. A zombie selected as Dex therefore stays Dex for its lifetime.
          */
 
         UUID uuid =
@@ -106,9 +82,7 @@ public final class DexZombieEasterEgg {
                         32
                 )
 
-                        /*
-                         * Salt específico para este Easter egg.
-                         */
+                        // Easter-egg-specific salt.
                         ^ 0xD3E5A0B1E5L;
 
 
@@ -116,11 +90,7 @@ public final class DexZombieEasterEgg {
                 mix64(value);
 
 
-        /*
-         * Resultado:
-         *
-         * 0 ... 99
-         */
+        // Map the mixed value to a stable roll from 0 through 99.
         int roll =
                 (int) Math.floorMod(
                         value,
@@ -144,13 +114,7 @@ public final class DexZombieEasterEgg {
     }
 
 
-    /*
-     * ============================================================
-     * HASH
-     * ============================================================
-     *
-     * Distribuye mejor los bits del UUID.
-     */
+    // Mix the UUID-derived bits to improve the distribution of the roll.
 
     private static long mix64(
             long value

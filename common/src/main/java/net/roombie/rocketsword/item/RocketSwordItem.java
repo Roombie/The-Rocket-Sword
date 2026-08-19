@@ -47,6 +47,12 @@ public class RocketSwordItem extends SwordItem {
 
         tooltipData.add(
                 Component.literal(
+                        "Dash + Attack: Rocket Strike"
+                )
+        );
+
+        tooltipData.add(
+                Component.literal(
                         "Hold: Charge & fire rocket (recoil)"
                 )
         );
@@ -124,10 +130,7 @@ public class RocketSwordItem extends SwordItem {
                 this.getUseDuration(stack, player)
                         - timeLeft;
 
-        /*
-         * AFTERBURNER keeps its existing behavior, but now starts
-         * from the configured base cooldown.
-         */
+        // Afterburner reduces the configured base cooldown.
         int afterburnerLevel =
                 ModEnchantments.getLevel(
                         stack,
@@ -142,9 +145,7 @@ public class RocketSwordItem extends SwordItem {
                                 - (afterburnerLevel * 10)
                 );
 
-        /*
-         * OVERDRIVE keeps modifying movement/projectile power.
-         */
+        // Overdrive scales dash, projectile, and recoil power.
         int overdriveLevel =
                 ModEnchantments.getLevel(
                         stack,
@@ -209,10 +210,7 @@ public class RocketSwordItem extends SwordItem {
                 cooldown
         );
 
-        /*
-         * Preserve the existing durability costs:
-         * Dash = 2, projectile = 5.
-         */
+        // Preserve the existing durability costs: 2 for a dash, 5 for a projectile.
         if (
                 level instanceof ServerLevel serverLevel
                         && player instanceof ServerPlayer serverPlayer

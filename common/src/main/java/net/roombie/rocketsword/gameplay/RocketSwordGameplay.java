@@ -2,6 +2,8 @@ package net.roombie.rocketsword.gameplay;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -20,22 +22,15 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+/**
+ * Contains loader-independent Rocket Sword gameplay state and event handling.
+ *
+ * <p>Loader modules forward their platform-specific events here so Fabric, Forge,
+ * and NeoForge share the same behavior.</p>
+ */
 public final class RocketSwordGameplay {
 
-    /*
-     * ============================================================
-     * DASH STATE STORAGE
-     * ============================================================
-     *
-     * Replaces the NeoForge-only player persistent data that the
-     * original mod used:
-     *
-     *     rocketDash
-     *     dashTrailTicks
-     *
-     * This version works from common code on both Fabric and
-     * NeoForge.
-     */
+    // Weak keys allow player state to disappear when the player instance is no longer referenced.
 
     public static final byte THANOS_GG_EVENT = 127;
 
@@ -43,65 +38,49 @@ public final class RocketSwordGameplay {
             new WeakHashMap<>();
 
 
-    /*
-     * ============================================================
-     * DASH STATE
-     * ============================================================
-     */
-
     private static final class DashState {
 
-        /*
-         * Firework particles remain behind the player
-         * for 20 ticks after the dash.
-         */
         private int trailTicks;
-
-
-        /*
-         * Marks that the next relevant fall should perform
-         * the Zero-G enchantment check.
-         */
         private boolean fallProtection;
+
+        // A Rocket Strike is available only once during the configured post-dash window.
+        private int rocketStrikeTicks;
+        private boolean rocketStrikeAvailable;
+
+        // Lets the one intentional Rocket Strike keep normal melee damage during cooldown.
+        private boolean rocketStrikeDamagePending;
 
         private DashState(
                 int trailTicks,
-                boolean fallProtection
+                boolean fallProtection,
+                int rocketStrikeTicks,
+                boolean rocketStrikeAvailable
         ) {
             this.trailTicks = trailTicks;
             this.fallProtection = fallProtection;
+            this.rocketStrikeTicks = rocketStrikeTicks;
+            this.rocketStrikeAvailable = rocketStrikeAvailable;
+            this.rocketStrikeDamagePending = false;
         }
     }
 
 
-    /*
-     * ============================================================
-     * START DASH
-     * ============================================================
+    /**
+     * Starts the server-side state for a newly performed Rocket Dash.
      *
-     * Called by RocketSwordItem.applyRocketDash().
+     * @param player the player performing the dash
      */
-
     public static void startDash(
             Player player
     ) {
 
-        /*
-         * Gameplay state is maintained server-side.
-         */
+        // Gameplay state is authoritative on the server.
         if (player.level().isClientSide) {
             return;
         }
 
 
-        /*
-         * A new dash replaces the previous dash state.
-         *
-         * This resets:
-         *
-         * - particle trail to 20 ticks
-         * - Zero-G fall check
-         */
+        // A new dash replaces previous trail, fall-protection, and Rocket Strike state.
         RocketSwordConfig.Values config =
                 RocketSwordConfig.values();
 
@@ -109,28 +88,24 @@ public final class RocketSwordGameplay {
                 player,
                 new DashState(
                         config.dashTrailTicks(),
-                        config.preventDashFallDamage()
+                        config.preventDashFallDamage(),
+                        config.meleeStrikeWindowTicks(),
+                        config.meleeBoostEnabled()
                 )
         );
     }
 
 
-    /*
-     * ============================================================
-     * PLAYER TICK
-     * ============================================================
+    /**
+     * Advances server-side dash state and emits the configured firework trail.
      *
-     * Restores the original firework particle trail that appears
-     * behind the player after performing a Rocket Sword dash.
+     * @param player the player whose dash state should be updated
      */
-
     public static void tickPlayer(
             Player player
     ) {
 
-        /*
-         * Particles should only be spawned by the server.
-         */
+        // Particles and gameplay state are handled only by the server.
         if (
                 !(player.level()
                         instanceof ServerLevel serverLevel)
@@ -149,12 +124,6 @@ public final class RocketSwordGameplay {
             return;
         }
 
-
-        /*
-         * ========================================================
-         * DASH PARTICLE TRAIL
-         * ========================================================
-         */
 
         if (state.trailTicks > 0) {
 
@@ -179,12 +148,26 @@ public final class RocketSwordGameplay {
         }
 
 
-        /*
-         * Remove state only when:
-         *
-         * - particle trail is finished
-         * - fall protection has already been consumed
-         */
+        // Expire the intentional Rocket Strike window if the player does not use it.
+        if (
+                state.rocketStrikeAvailable
+                        && state.rocketStrikeTicks > 0
+        ) {
+            state.rocketStrikeTicks--;
+
+            if (state.rocketStrikeTicks <= 0) {
+                state.rocketStrikeAvailable = false;
+            }
+        }
+
+
+        // Vanilla melee damage is applied synchronously after the attack callback.
+        // If another mod cancels that attack, discard the unused damage bypass here
+        // so it cannot leak into a later melee hit.
+        if (state.rocketStrikeDamagePending) {
+            state.rocketStrikeDamagePending = false;
+        }
+
         cleanupState(
                 player,
                 state
@@ -192,23 +175,14 @@ public final class RocketSwordGameplay {
     }
 
 
-    /*
-     * ============================================================
-     * ZERO-G FALL PROTECTION
-     * ============================================================
+    /**
+     * Consumes the pending post-dash fall check and reports whether Zero-G cancels
+     * the fall damage. The entire inventory is searched so the player may switch
+     * away from the sword while airborne.
      *
-     * Called when the player receives a fall event/damage event.
-     *
-     * The important behavior from the latest NeoForge version:
-     *
-     * - A normal Rocket Sword dash does NOT protect against fall.
-     * - Zero-G must be present.
-     * - The entire inventory is checked.
-     * - The player can therefore switch away from the sword
-     *   while airborne.
-     * - The dash flag is consumed after the first fall check.
+     * @param player the player receiving fall damage
+     * @return {@code true} when Zero-G should cancel the fall damage
      */
-
     public static boolean consumeFallProtection(
             Player player
     ) {
@@ -219,10 +193,7 @@ public final class RocketSwordGameplay {
                 );
 
 
-        /*
-         * Player has not recently performed a dash,
-         * or the fall check was already consumed.
-         */
+        // No dash is armed, or its fall check was already consumed.
         if (
                 state == null
                         || !state.fallProtection
@@ -231,37 +202,18 @@ public final class RocketSwordGameplay {
         }
 
 
-        /*
-         * IMPORTANT:
-         *
-         * Always consume the fall state here.
-         *
-         * Even if the player does NOT have Zero-G,
-         * the dash does not remain armed forever.
-         */
+        // Consume the state even without Zero-G so a dash cannot stay armed indefinitely.
         state.fallProtection = false;
 
 
-        /*
-         * We can already attempt cleanup.
-         *
-         * If trailTicks > 0 the state remains until the
-         * particle trail finishes.
-         */
+        // Other dash features may keep the state alive after the fall check is consumed.
         cleanupState(
                 player,
                 state
         );
 
 
-        /*
-         * ========================================================
-         * SEARCH INVENTORY FOR ZERO-G
-         * ========================================================
-         *
-         * This deliberately checks every inventory slot instead
-         * of only the main hand.
-         */
+        // Zero-G may be on any Rocket Sword in the player's inventory.
 
         for (
                 int slot = 0;
@@ -276,9 +228,7 @@ public final class RocketSwordGameplay {
                             .getItem(slot);
 
 
-            /*
-             * Ignore everything that isn't a Rocket Sword.
-             */
+            // Ignore non-Rocket Sword items.
             if (
                     !(stack.getItem()
                             instanceof RocketSwordItem)
@@ -287,9 +237,7 @@ public final class RocketSwordGameplay {
             }
 
 
-            /*
-             * Read Zero-G from this particular Rocket Sword.
-             */
+            // Read Zero-G from this Rocket Sword.
             int zeroGLevel =
                     ModEnchantments.getLevel(
                             stack,
@@ -298,79 +246,47 @@ public final class RocketSwordGameplay {
                     );
 
 
-            /*
-             * Zero-G only has one level, but > 0 keeps
-             * this robust if its definition changes later.
-             */
+            // Treat any positive level as active in case the enchantment changes later.
             if (zeroGLevel > 0) {
 
-                /*
-                 * true tells the loader-specific event:
-                 *
-                 * "cancel this fall damage"
-                 */
+                // Loader-specific hooks interpret true as "cancel this fall damage".
                 return true;
             }
         }
 
 
-        /*
-         * Player dashed but does not possess a
-         * Rocket Sword with Zero-G.
-         *
-         * Allow normal fall damage.
-         */
+        // No eligible Zero-G sword was found; allow normal fall damage.
         return false;
     }
 
 
-    /*
-     * ============================================================
-     * LEFT-CLICK ROCKET BOOST
-     * ============================================================
+    /**
+     * Attempts to convert a melee attack into a Rocket Strike. A normal attack is
+     * left untouched unless the player attacks during the configured post-dash window.
      *
-     * Restores the latest behavior from neoforge-original.
-     *
-     * Whenever the player attacks while holding the Rocket Sword,
-     * they receive a smaller forward rocket boost.
+     * @param player the attacking player
      */
-
     public static void onMeleeAttack(
             Player player
     ) {
 
-        /*
-         * Fabric may invoke its attack callback on both logical
-         * sides, so actual velocity modification happens only
-         * on the server.
-         */
         if (player.level().isClientSide) {
             return;
         }
 
-
-        /*
-         * Spectators should never receive gameplay movement.
-         */
         if (player.isSpectator()) {
             return;
         }
 
-
         ItemStack held =
                 player.getMainHandItem();
 
-
-        /*
-         * Only the Rocket Sword receives this ability.
-         */
         if (
                 !(held.getItem()
                         instanceof RocketSwordItem)
         ) {
             return;
         }
-
 
         RocketSwordConfig.Values config =
                 RocketSwordConfig.values();
@@ -379,40 +295,107 @@ public final class RocketSwordGameplay {
             return;
         }
 
+        DashState state =
+                DASH_STATES.get(player);
+
+        // Without an active strike window, leave normal melee movement untouched.
+        if (
+                state == null
+                        || !state.rocketStrikeAvailable
+                        || state.rocketStrikeTicks <= 0
+        ) {
+            return;
+        }
+
+        // Consume the opportunity first so each dash can trigger at most one strike.
+        state.rocketStrikeAvailable = false;
+        state.rocketStrikeTicks = 0;
+        state.rocketStrikeDamagePending = true;
+
         Vec3 look =
                 player.getLookAngle();
 
-        double power =
-                config.meleeBoostPower();
+        // Horizontal-only direction keeps camera pitch from adding unintended vertical force.
+        Vec3 horizontalLook =
+                new Vec3(
+                        look.x,
+                        0.0D,
+                        look.z
+                );
 
-        player.push(
-                look.x * power,
-                look.y * power
-                        + config.meleeVerticalBoost(),
-                look.z * power
+        if (horizontalLook.lengthSqr() > 1.0E-6D) {
+            horizontalLook =
+                    horizontalLook.normalize();
+
+            player.push(
+                    horizontalLook.x
+                            * config.meleeBoostPower(),
+                    config.meleeVerticalBoost(),
+                    horizontalLook.z
+                            * config.meleeBoostPower()
+            );
+
+            player.hurtMarked = true;
+        }
+
+        // A lighter, higher-pitched launch sound gives the combo distinct feedback.
+        player.level().playSound(
+                null,
+                player.getX(),
+                player.getY(),
+                player.getZ(),
+                SoundEvents.FIREWORK_ROCKET_LAUNCH,
+                SoundSource.PLAYERS,
+                0.7f,
+                1.35f
         );
-
-
-        /*
-         * Force velocity synchronization to the client.
-         */
-        player.hurtMarked = true;
     }
 
 
-    /*
-     * ============================================================
-     * PROJECTILE KILL DETECTION
-     * ============================================================
+    /**
+     * Consumes the one-shot damage bypass created by a Rocket Strike. The bypass
+     * allows that attack to keep normal sword damage even though the dash has already
+     * started the weapon cooldown.
      *
-     * Called by:
-     *
-     * FabricRocketSwordEvents
-     * NeoForgeRocketSwordEvents
-     *
-     * whenever a LivingEntity dies.
+     * @param player the attacking player
+     * @return {@code true} when the current hit should keep normal melee damage
      */
+    public static boolean consumeRocketStrikeDamageBypass(
+            Player player
+    ) {
 
+        if (player.level().isClientSide) {
+            return false;
+        }
+
+        DashState state =
+                DASH_STATES.get(player);
+
+        if (
+                state == null
+                        || !state.rocketStrikeDamagePending
+        ) {
+            return false;
+        }
+
+        state.rocketStrikeDamagePending = false;
+
+        cleanupState(
+                player,
+                state
+        );
+
+        return true;
+    }
+
+
+    /**
+     * Handles Rocket Sword kill effects and the Ender Dragon "Thanos GG" event.
+     * Fabric, Forge, and NeoForge death hooks delegate to this method.
+     *
+     * @param deadEntity the entity that died
+     * @param damageSource the source of the killing damage
+     */
     public static void onLivingDeath(
             LivingEntity deadEntity,
             DamageSource damageSource
@@ -430,11 +413,7 @@ public final class RocketSwordGameplay {
                 damageSource.getEntity();
 
 
-        /*
-         * ============================================================
-         * DETECT ROCKET
-         * ============================================================
-         */
+        // Resolve a RocketProjectileEntity from either the direct or causing entity.
 
         if (
                 directEntity
@@ -454,11 +433,7 @@ public final class RocketSwordGameplay {
         }
 
 
-        /*
-         * ============================================================
-         * EXISTING JOJO / DEX KILL EFFECTS
-         * ============================================================
-         */
+        // Preserve the special Jojo and Dex projectile kill effects.
 
         if (rocket != null) {
 
@@ -495,13 +470,7 @@ public final class RocketSwordGameplay {
         }
 
 
-        /*
-         * ============================================================
-         * THANOS GG
-         * ============================================================
-         *
-         * Solo queremos hacerlo si murió la Ender Dragon.
-         */
+        // The Thanos GG client event is only relevant when the Ender Dragon dies.
 
         if (
                 !(deadEntity instanceof EnderDragon)
@@ -514,12 +483,7 @@ public final class RocketSwordGameplay {
                 null;
 
 
-        /*
-         * Caso 1:
-         *
-         * Ender Dragon muere por un rocket disparado
-         * desde la Rocket Sword.
-         */
+        // Case 1: the Ender Dragon was killed by a Rocket Sword projectile.
 
         if (
                 rocket != null
@@ -532,12 +496,7 @@ public final class RocketSwordGameplay {
         }
 
 
-        /*
-         * Caso 2:
-         *
-         * Ender Dragon muere directamente por un golpe
-         * de la Rocket Sword.
-         */
+        // Case 2: the Ender Dragon was killed by a direct Rocket Sword melee hit.
 
         else if (
                 directEntity
@@ -555,20 +514,14 @@ public final class RocketSwordGameplay {
         }
 
 
-        /*
-         * Ninguna Rocket Sword participó en el golpe mortal.
-         */
+        // Ignore deaths that were not caused by the Rocket Sword.
 
         if (killer == null) {
             return;
         }
 
 
-        /*
-         * Mandamos el evento vanilla al jugador.
-         *
-         * El LocalPlayerMixin lo detectará en su cliente.
-         */
+        // Broadcast a vanilla entity event; LocalPlayerMixin handles it on the client.
 
         if (
                 killer.level()
@@ -583,24 +536,17 @@ public final class RocketSwordGameplay {
     }
 
 
-    /*
-     * ============================================================
-     * CLEANUP
-     * ============================================================
-     */
-
     private static void cleanupState(
             Player player,
             DashState state
     ) {
 
-        /*
-         * Don't remove the state while either feature
-         * still needs it.
-         */
+        // Keep the state until every dash-related feature has finished or been consumed.
         if (
                 state.trailTicks > 0
                         || state.fallProtection
+                        || state.rocketStrikeAvailable
+                        || state.rocketStrikeDamagePending
         ) {
             return;
         }
@@ -612,9 +558,6 @@ public final class RocketSwordGameplay {
     }
 
 
-    /*
-     * Utility-only class.
-     */
     private RocketSwordGameplay() {
     }
 }

@@ -6,27 +6,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import net.roombie.rocketsword.config.RocketSwordConfig;
+import net.roombie.rocketsword.gameplay.RocketSwordGameplay;
 import net.roombie.rocketsword.item.RocketSwordItem;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
+/**
+ * Applies loader-independent Rocket Sword melee damage rules to living entities.
+ */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 
-    /*
-     * Modifies the incoming damage amount at the beginning
-     * of LivingEntity#hurt.
-     *
-     * This reproduces the old NeoForge behavior:
-     *
-     *     if the attacker is using the Rocket Sword
-     *     while it is on cooldown,
-     *     damage becomes 1.0F.
-     *
-     * Because this mixin lives in common, the same behavior
-     * works on both Fabric and NeoForge.
+    /**
+     * Applies the fired-state damage reduction before {@link LivingEntity#hurt} handles
+     * the hit. Rocket Strike receives a one-shot bypass so its intentional combo hit
+     * keeps normal sword damage.
      */
     @ModifyVariable(
             method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
@@ -40,10 +36,7 @@ public abstract class LivingEntityMixin {
             float originalAmount
     ) {
 
-        /*
-         * Preserve the behavior of the original mod:
-         * only direct player damage is checked.
-         */
+        // Only direct player melee damage is relevant to the Rocket Sword.
         if (!(source.getDirectEntity() instanceof Player player)) {
             return amount;
         }
@@ -55,9 +48,15 @@ public abstract class LivingEntityMixin {
             return amount;
         }
 
-        /*
-         * Sword is currently in its fired/broken cooldown state.
-         */
+        // Rocket Strike intentionally bypasses the fired-state damage reduction once.
+        if (
+                RocketSwordGameplay
+                        .consumeRocketStrikeDamageBypass(player)
+        ) {
+            return amount;
+        }
+
+        // Other attacks during cooldown use the configurable fired-state damage.
         if (RocketSwordItem.isFired(player, held)) {
             return (float) RocketSwordConfig.values().firedMeleeDamage();
         }

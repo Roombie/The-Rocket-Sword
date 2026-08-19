@@ -9,6 +9,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
+/**
+ * Loads and persists Fabric-specific Rocket Sword configuration values.
+ */
 public final class FabricConfig {
 
     private static final Path CONFIG_PATH =
@@ -20,10 +23,8 @@ public final class FabricConfig {
     }
 
     /**
-     * Loads the Fabric config file.
-     *
-     * If the file does not exist yet, it is created with
-     * the Rocket Sword default values.
+     * Loads the Fabric configuration and publishes the validated values to common code.
+     * Missing configuration files are created with the built-in defaults.
      */
     public static void load() {
 
@@ -172,13 +173,19 @@ public final class FabricConfig {
 
 
         // ---------------------------------------------------------
-        // Melee
+        // Rocket Strike
         // ---------------------------------------------------------
 
         boolean meleeBoostEnabled = getBoolean(
                 properties,
                 "melee.boostEnabled",
                 defaults.meleeBoostEnabled()
+        );
+
+        int meleeStrikeWindowTicks = getInt(
+                properties,
+                "melee.strikeWindowTicks",
+                defaults.meleeStrikeWindowTicks()
         );
 
         double meleeBoostPower = getDouble(
@@ -201,7 +208,7 @@ public final class FabricConfig {
 
 
         // ---------------------------------------------------------
-        // Apply Fabric config -> common config
+        // Apply the validated Fabric values to the shared configuration.
         // ---------------------------------------------------------
 
         RocketSwordConfig.Values loadedValues =
@@ -230,6 +237,7 @@ public final class FabricConfig {
                         recoilVerticalBoost,
 
                         meleeBoostEnabled,
+                        meleeStrikeWindowTicks,
                         meleeBoostPower,
                         meleeVerticalBoost,
                         firedMeleeDamage
@@ -243,7 +251,7 @@ public final class FabricConfig {
 
 
     /**
-     * Reloads the configuration from disk.
+     * Reloads the configuration from disk and republishes it to common code.
      */
     public static void reload() {
         load();
@@ -251,7 +259,9 @@ public final class FabricConfig {
 
 
     /**
-     * Writes the current config values to the Fabric config file.
+     * Writes the current validated values to the Fabric configuration file.
+     *
+     * @param config the values to persist
      */
     private static void save(RocketSwordConfig.Values config) {
 
@@ -353,10 +363,15 @@ public final class FabricConfig {
         );
 
 
-        // Melee
+        // Rocket Strike
         properties.setProperty(
                 "melee.boostEnabled",
                 Boolean.toString(config.meleeBoostEnabled())
+        );
+
+        properties.setProperty(
+                "melee.strikeWindowTicks",
+                Integer.toString(config.meleeStrikeWindowTicks())
         );
 
         properties.setProperty(

@@ -3,12 +3,10 @@ package net.roombie.rocketsword.config;
 import java.util.Objects;
 
 /**
- * Loader-neutral Rocket Sword configuration.
+ * Stores the loader-neutral Rocket Sword configuration used by common gameplay code.
  *
- * Fabric, Forge, and NeoForge load their own config files, then pass the
- * resulting values into this class.
- *
- * Common gameplay code should ONLY read configuration from here.
+ * <p>Fabric, Forge, and NeoForge load their own configuration files and publish a
+ * validated {@link Values} snapshot through {@link #apply(Values)}.</p>
  */
 public final class RocketSwordConfig {
 
@@ -18,19 +16,18 @@ public final class RocketSwordConfig {
     }
 
     /**
-     * Returns the current configuration.
+     * Returns the current immutable configuration snapshot.
      *
-     * Store this in a local variable when several values are needed:
-     *
-     * RocketSwordConfig.Values config = RocketSwordConfig.values();
+     * @return the active Rocket Sword configuration
      */
     public static Values values() {
         return values;
     }
 
     /**
-     * Called by the loader-specific config implementation
-     * whenever configuration is loaded/reloaded.
+     * Replaces the active configuration with values loaded by a platform module.
+     *
+     * @param newValues the validated configuration to publish
      */
     public static void apply(Values newValues) {
         values = Objects.requireNonNull(newValues);
@@ -44,6 +41,9 @@ public final class RocketSwordConfig {
     }
 
 
+    /**
+     * Immutable, validated configuration values shared by all loaders.
+     */
     public record Values(
 
             // ---------------------------------------------------------
@@ -89,18 +89,19 @@ public final class RocketSwordConfig {
             double recoilVerticalBoost,
 
             // ---------------------------------------------------------
-            // Left-click melee boost
+            // Rocket Strike
             // ---------------------------------------------------------
 
             boolean meleeBoostEnabled,
+            int meleeStrikeWindowTicks,
             double meleeBoostPower,
             double meleeVerticalBoost,
             double firedMeleeDamage
     ) {
 
         /**
-         * Validation is done here so both Fabric and NeoForge
-         * always feed safe values into the gameplay code.
+         * Validates and normalizes values supplied by all loader-specific
+         * configuration implementations.
          */
         public Values {
 
@@ -118,7 +119,7 @@ public final class RocketSwordConfig {
             projectileFullChargeTicks =
                     clamp(projectileFullChargeTicks, 2, 200);
 
-            // Full charge must always happen AFTER the tap threshold.
+            // Full charge must occur after the tap threshold to keep the actions distinct.
             projectileFullChargeTicks =
                     Math.max(
                             projectileFullChargeTicks,
@@ -161,6 +162,9 @@ public final class RocketSwordConfig {
             recoilVerticalBoost =
                     clamp(recoilVerticalBoost, -5.0, 5.0);
 
+            meleeStrikeWindowTicks =
+                    clamp(meleeStrikeWindowTicks, 1, 40);
+
             meleeBoostPower =
                     clamp(meleeBoostPower, 0.0, 10.0);
 
@@ -202,10 +206,11 @@ public final class RocketSwordConfig {
                     0.6,
                     0.1,
 
-                    // Melee
+                    // Rocket Strike
                     true,
-                    0.9,
-                    0.2,
+                    12,     // 0.6 second window after a dash
+                    0.45,
+                    0.05,
                     1.0
             );
         }

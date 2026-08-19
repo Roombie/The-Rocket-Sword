@@ -10,6 +10,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Handles client-only Rocket Sword entity events that are sent through
+ * Minecraft's vanilla entity-event channel.
+ */
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {
 
@@ -30,6 +34,7 @@ public abstract class LocalPlayerMixin {
 
             ThanosGGOverlay.start();
 
+            // Prevent vanilla from processing this mod-specific event ID.
             ci.cancel();
         }
     }

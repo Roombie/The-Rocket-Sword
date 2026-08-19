@@ -6,6 +6,9 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+/**
+ * Defines the NeoForge configuration and adapts it to the shared Rocket Sword config.
+ */
 public final class NeoForgeConfig {
 
     private static final ModConfigSpec.Builder BUILDER =
@@ -60,10 +63,11 @@ public final class NeoForgeConfig {
 
 
     // ============================================================
-    // Melee
+    // Rocket Strike
     // ============================================================
 
     private static final ModConfigSpec.BooleanValue MELEE_BOOST_ENABLED;
+    private static final ModConfigSpec.IntValue MELEE_STRIKE_WINDOW_TICKS;
     private static final ModConfigSpec.DoubleValue MELEE_BOOST_POWER;
     private static final ModConfigSpec.DoubleValue MELEE_VERTICAL_BOOST;
     private static final ModConfigSpec.DoubleValue FIRED_MELEE_DAMAGE;
@@ -191,7 +195,7 @@ public final class NeoForgeConfig {
 
         PREVENT_DASH_FALL_DAMAGE = BUILDER
                 .comment(
-                        "Prevents fall damage on the first landing after a rocket dash."
+                        "Allows Zero-G to prevent fall damage on the first landing after a dash."
                 )
                 .define(
                         "preventFallDamage",
@@ -311,38 +315,51 @@ public final class NeoForgeConfig {
 
 
         // ========================================================
-        // Melee
+        // Rocket Strike
         // ========================================================
 
         BUILDER.push("melee");
 
         MELEE_BOOST_ENABLED = BUILDER
                 .comment(
-                        "Enables the rocket boost when attacking with left click."
+                        "Enables Rocket Strike: attack shortly after a right-click dash."
                 )
                 .define(
                         "boostEnabled",
                         true
                 );
 
+        MELEE_STRIKE_WINDOW_TICKS = BUILDER
+                .comment(
+                        "How long after starting a dash Rocket Strike can be triggered.",
+                        "20 ticks = 1 second.",
+                        "Default: 12 ticks = 0.6 seconds."
+                )
+                .defineInRange(
+                        "strikeWindowTicks",
+                        12,
+                        1,
+                        40
+                );
+
         MELEE_BOOST_POWER = BUILDER
                 .comment(
-                        "Forward power of the left-click rocket boost."
+                        "Additional horizontal impulse applied when Rocket Strike triggers."
                 )
                 .defineInRange(
                         "boostPower",
-                        0.9,
+                        0.45,
                         0.0,
                         10.0
                 );
 
         MELEE_VERTICAL_BOOST = BUILDER
                 .comment(
-                        "Extra vertical velocity of the left-click rocket boost."
+                        "Small fixed vertical impulse applied by Rocket Strike."
                 )
                 .defineInRange(
                         "verticalBoost",
-                        0.2,
+                        0.05,
                         -5.0,
                         5.0
                 );
@@ -369,10 +386,12 @@ public final class NeoForgeConfig {
     }
 
 
-    // ============================================================
-    // Registration
-    // ============================================================
-
+    /**
+     * Registers the NeoForge configuration and its load/reload lifecycle listeners.
+     *
+     * @param modContainer the active mod container used to register the config spec
+     * @param modEventBus the mod event bus used for config lifecycle events
+     */
     public static void register(
             ModContainer modContainer,
             IEventBus modEventBus
@@ -433,7 +452,7 @@ public final class NeoForgeConfig {
 
 
     // ============================================================
-    // NeoForge -> Common
+    // NeoForge to common
     // ============================================================
 
     private static void applyToCommon() {
@@ -468,8 +487,9 @@ public final class NeoForgeConfig {
                         RECOIL_POWER.get(),
                         RECOIL_VERTICAL_BOOST.get(),
 
-                        // Melee
+                        // Rocket Strike
                         MELEE_BOOST_ENABLED.get(),
+                        MELEE_STRIKE_WINDOW_TICKS.get(),
                         MELEE_BOOST_POWER.get(),
                         MELEE_VERTICAL_BOOST.get(),
                         FIRED_MELEE_DAMAGE.get()

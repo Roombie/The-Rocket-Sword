@@ -14,25 +14,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 
+/**
+ * Replaces the texture of zombies selected by the Dex Zombie Easter egg.
+ */
 @Mixin(AbstractZombieRenderer.class)
 public abstract class AbstractZombieRendererMixin {
 
     /*
-     * ============================================================
-     * ZOMBIE TEXTURE
-     * ============================================================
-     *
-     * Vanilla primero decide normalmente qué textura utilizar.
-     *
-     * Nosotros intervenimos justo antes de devolver el resultado.
-     *
-     * Si este zombie fue seleccionado para el Easter egg:
-     *
-     * vanilla zombie texture
-     *
-     * se convierte en:
-     *
-     * rocketswordmod:textures/entity/dex_zombie.png
+     * Let vanilla resolve the texture first, then replace the returned value
+     * only for zombies selected by the Easter egg.
      */
 
     @Inject(

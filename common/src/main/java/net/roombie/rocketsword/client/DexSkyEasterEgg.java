@@ -6,6 +6,10 @@ import net.minecraft.world.level.Level;
 
 import net.roombie.rocketsword.Constants;
 
+/**
+ * Selects whether the Dex sky Easter egg should be active for the current
+ * Overworld day and exposes the corresponding sun and moon textures.
+ */
 public final class DexSkyEasterEgg {
 
     /*
@@ -17,14 +21,7 @@ public final class DexSkyEasterEgg {
     private static final int CHANCE_PERCENT = 5;
 
 
-    /*
-     * Durante las pruebas puedes ponerlo en true.
-     *
-     * Cuando terminemos:
-     *
-     * false = 5% de los días
-     * true  = siempre Dex
-     */
+    // Enable only for local testing. When false, the Easter egg appears on 5% of days.
     private static final boolean FORCE_FOR_TESTING = false;
 
 
@@ -49,16 +46,8 @@ public final class DexSkyEasterEgg {
 
 
     /*
-     * ============================================================
-     * CACHE
-     * ============================================================
-     *
-     * No queremos recalcular la probabilidad cada frame.
-     *
-     * Solo cambia cuando:
-     *
-     * - cambiamos de mundo
-     * - cambia el día de Minecraft
+     * Cache the result per level and Minecraft day so the probability is not
+     * recomputed every frame.
      */
 
     private static ClientLevel cachedLevel = null;
@@ -88,17 +77,13 @@ public final class DexSkyEasterEgg {
         }
 
 
-        /*
-         * Sin mundo cargado.
-         */
+        // No client level is loaded.
         if (level == null) {
             return false;
         }
 
 
-        /*
-         * Solo Overworld.
-         */
+        // The sky replacement is intentionally limited to the Overworld.
         if (
                 !level.dimension()
                         .equals(Level.OVERWORLD)

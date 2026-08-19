@@ -11,16 +11,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+/**
+ * Renders upright, camera-facing sun and moon billboards for the Dex sky
+ * Easter egg while preserving Minecraft's celestial positions and moon phases.
+ */
 public final class DexSkyRenderer {
 
-    /*
-     * ============================================================
-     * VANILLA CELESTIAL SIZES
-     * ============================================================
-     *
-     * Conservamos aproximadamente el mismo tamaño visual
-     * que los astros vanilla.
-     */
+    // Keep approximately the same apparent sizes as vanilla's celestial bodies.
 
     private static final float SUN_SIZE =
             30.0F;
@@ -43,14 +40,8 @@ public final class DexSkyRenderer {
 
 
     /*
-     * ============================================================
-     * REUSABLE WORK OBJECTS
-     * ============================================================
-     *
-     * El sky renderer corre en el render thread.
-     *
-     * Reutilizamos estos objetos para evitar crear Matrix4f y
-     * Vector3f nuevos varias veces por frame.
+     * Sky rendering runs on the render thread, so these reusable objects avoid
+     * allocating new matrices and vectors several times per frame.
      */
 
     private static final Matrix4f WORK_MATRIX =
@@ -118,13 +109,7 @@ public final class DexSkyRenderer {
                 );
 
 
-        /*
-         * ========================================================
-         * VANILLA MOON PHASE
-         * ========================================================
-         *
-         * dex_moon_phases.png sigue siendo un atlas 4 × 2.
-         */
+        // dex_moon_phases.png follows vanilla's 4 x 2 moon-phase atlas layout.
 
         int phase =
                 level.getMoonPhase();
@@ -164,20 +149,9 @@ public final class DexSkyRenderer {
 
 
     /*
-     * ============================================================
-     * CELESTIAL POSITION
-     * ============================================================
-     *
-     * Esto replica la trayectoria que usa vanilla:
-     *
-     * Y -90°
-     * +
-     * rotación X basada en la hora del día
-     *
-     * La diferencia importante es que solo usamos esa rotación
-     * para calcular el CENTRO del astro.
-     *
-     * NO usamos esa rotación para orientar la imagen.
+     * Reproduce vanilla's celestial orbit (-90 degrees around Y, followed by
+     * the time-of-day X rotation) only to calculate the billboard center. The
+     * orbit rotation is deliberately not used to orient the image itself.
      */
 
     private static Vector3f getCelestialCenter(
@@ -194,9 +168,7 @@ public final class DexSkyRenderer {
                         * TWO_PI;
 
 
-        /*
-         * Reutilizamos la misma matriz.
-         */
+        // Reuse the working matrix to avoid per-frame allocation.
         WORK_MATRIX
                 .set(modelViewMatrix)
 
@@ -236,22 +208,9 @@ public final class DexSkyRenderer {
 
 
     /*
-     * ============================================================
-     * CAMERA-FACING BILLBOARD
-     * ============================================================
-     *
-     * El centro ya está transformado a camera space.
-     *
-     * Entonces podemos construir el quad directamente usando:
-     *
-     * X = horizontal en pantalla
-     * Y = vertical en pantalla
-     *
-     * Resultado:
-     *
-     * - mira siempre al jugador local
-     * - nunca hace roll
-     * - nunca queda upside-down
+     * The center is already in camera space, so the quad can be built directly
+     * along screen X and Y. This keeps the texture facing the local player,
+     * prevents roll, and keeps the face upright throughout the orbit.
      */
 
     private static void drawBillboard(

@@ -19,6 +19,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+/**
+ * Applies the Dex sky Easter egg to vanilla sun and moon rendering while
+ * preserving the original rendering path when the Easter egg is inactive.
+ */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
 
@@ -121,17 +125,9 @@ public abstract class LevelRendererMixin {
 
 
     /*
-     * ============================================================
-     * SUN GEOMETRY
-     * ============================================================
-     *
-     * Dentro de LevelRenderer.renderSky:
-     *
-     * ordinal 0 = sunrise gradient
-     * ordinal 1 = sun
-     * ordinal 2 = moon
-     *
-     * Aquí sustituimos únicamente el draw del sol.
+     * In LevelRenderer.renderSky, drawWithShader ordinal 0 is the sunrise
+     * gradient, ordinal 1 is the sun, and ordinal 2 is the moon. Only the
+     * sun draw call is redirected here.
      */
 
     @Redirect(
@@ -233,15 +229,11 @@ public abstract class LevelRendererMixin {
         }
 
 
-        /*
-         * No usamos el quad rotado vanilla.
-         */
+        // The vanilla moon quad is rotated, so discard it before drawing our billboard.
         originalMesh.close();
 
 
-        /*
-         * Dibujamos nuestra luna camera-facing.
-         */
+        // Draw a camera-facing moon that remains upright throughout its orbit.
         DexSkyRenderer.renderMoon(
                 modelViewMatrix,
                 this.level,

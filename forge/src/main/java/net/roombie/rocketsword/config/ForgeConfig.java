@@ -6,6 +6,9 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 
+/**
+ * Defines the Forge configuration and adapts it to the shared Rocket Sword config.
+ */
 public final class ForgeConfig {
 
     private static final ForgeConfigSpec.Builder BUILDER =
@@ -60,10 +63,11 @@ public final class ForgeConfig {
 
 
     // ============================================================
-    // Melee
+    // Rocket Strike
     // ============================================================
 
     private static final ForgeConfigSpec.BooleanValue MELEE_BOOST_ENABLED;
+    private static final ForgeConfigSpec.IntValue MELEE_STRIKE_WINDOW_TICKS;
     private static final ForgeConfigSpec.DoubleValue MELEE_BOOST_POWER;
     private static final ForgeConfigSpec.DoubleValue MELEE_VERTICAL_BOOST;
     private static final ForgeConfigSpec.DoubleValue FIRED_MELEE_DAMAGE;
@@ -292,32 +296,51 @@ public final class ForgeConfig {
 
 
         // ========================================================
-        // Melee
+        // Rocket Strike
         // ========================================================
 
         BUILDER.push("melee");
 
         MELEE_BOOST_ENABLED = BUILDER
-                .comment("Enable the left-click rocket boost.")
+                .comment(
+                        "Enables Rocket Strike: attack shortly after a right-click dash."
+                )
                 .define(
                         "boostEnabled",
                         true
                 );
 
+        MELEE_STRIKE_WINDOW_TICKS = BUILDER
+                .comment(
+                        "How long after starting a dash Rocket Strike can be triggered.",
+                        "20 ticks = 1 second.",
+                        "Default: 12 ticks = 0.6 seconds."
+                )
+                .defineInRange(
+                        "strikeWindowTicks",
+                        12,
+                        1,
+                        40
+                );
+
         MELEE_BOOST_POWER = BUILDER
-                .comment("Forward power of the left-click boost.")
+                .comment(
+                        "Additional horizontal impulse applied when Rocket Strike triggers."
+                )
                 .defineInRange(
                         "boostPower",
-                        0.9,
+                        0.45,
                         0.0,
                         10.0
                 );
 
         MELEE_VERTICAL_BOOST = BUILDER
-                .comment("Vertical velocity of the left-click boost.")
+                .comment(
+                        "Small fixed vertical impulse applied by Rocket Strike."
+                )
                 .defineInRange(
                         "verticalBoost",
-                        0.2,
+                        0.05,
                         -5.0,
                         5.0
                 );
@@ -344,10 +367,11 @@ public final class ForgeConfig {
     }
 
 
-    // ============================================================
-    // Registration
-    // ============================================================
-
+    /**
+     * Registers the Forge configuration and its load/reload listeners.
+     *
+     * @param context the Forge mod loading context
+     */
     public static void register(
             FMLJavaModLoadingContext context
     ) {
@@ -393,7 +417,7 @@ public final class ForgeConfig {
 
 
     // ============================================================
-    // Forge -> Common
+    // Forge to common
     // ============================================================
 
     private static void applyToCommon() {
@@ -428,8 +452,9 @@ public final class ForgeConfig {
                         RECOIL_POWER.get(),
                         RECOIL_VERTICAL_BOOST.get(),
 
-                        // Melee
+                        // Rocket Strike
                         MELEE_BOOST_ENABLED.get(),
+                        MELEE_STRIKE_WINDOW_TICKS.get(),
                         MELEE_BOOST_POWER.get(),
                         MELEE_VERTICAL_BOOST.get(),
                         FIRED_MELEE_DAMAGE.get()
