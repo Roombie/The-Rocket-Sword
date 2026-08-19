@@ -28,7 +28,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import net.roombie.rocketsword.Constants;
+import net.roombie.rocketsword.config.RocketSwordConfig;
 import net.roombie.rocketsword.sound.ModSounds;
 
 import org.joml.Vector3f;
@@ -579,7 +579,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
          */
         if (
                 ownerName.equals(
-                        Constants.JOJO_PLAYER
+                        RocketSwordConfig.values().jojoPlayerName()
                 )
         ) {
 
@@ -633,7 +633,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
          */
         else if (
                 ownerName.equals(
-                        Constants.DEX_PLAYER
+                        RocketSwordConfig.values().dexPlayerName()
                 )
         ) {
 
@@ -719,7 +719,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
          */
         if (
                 ownerName.equals(
-                        Constants.DEX_PLAYER
+                        RocketSwordConfig.values().dexPlayerName()
                 )
         ) {
 
@@ -755,7 +755,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
          * III  = 3.5
          */
         float explosionRadius =
-                2.0f
+                (float) RocketSwordConfig.values().explosionRadius()
                         + (
                         warheadLevel
                                 * 0.5f
@@ -764,7 +764,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
 
         if (
                 ownerName.equals(
-                        Constants.DEX_PLAYER
+                        RocketSwordConfig.values().dexPlayerName()
                 )
         ) {
 
@@ -890,7 +890,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
 
         if (
                 ownerName.equals(
-                        Constants.JOJO_PLAYER
+                        RocketSwordConfig.values().jojoPlayerName()
                 )
         ) {
 
@@ -900,7 +900,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
                             && this.level()
                             .random
                             .nextFloat()
-                            < 0.67f
+                            < RocketSwordConfig.values().cakeChance()
             ) {
 
                 BlockPos impactPos =
@@ -990,7 +990,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
         ) {
 
             target.knockback(
-                    5.0f,
+                    RocketSwordConfig.values().directHitKnockback(),
                     this.getDeltaMovement().x,
                     this.getDeltaMovement().z
             );
@@ -1016,13 +1016,13 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
 
         boolean isJojo =
                 ownerName.equals(
-                        Constants.JOJO_PLAYER
+                        RocketSwordConfig.values().jojoPlayerName()
                 );
 
 
         boolean isDex =
                 ownerName.equals(
-                        Constants.DEX_PLAYER
+                        RocketSwordConfig.values().dexPlayerName()
                 );
 
 
@@ -1123,7 +1123,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
          */
         if (
                 ownerName.equals(
-                        Constants.JOJO_PLAYER
+                        RocketSwordConfig.values().jojoPlayerName()
                 )
         ) {
 
@@ -1211,7 +1211,7 @@ public class RocketProjectileEntity extends ThrowableItemProjectile {
          */
         else if (
                 ownerName.equals(
-                        Constants.DEX_PLAYER
+                        RocketSwordConfig.values().dexPlayerName()
                 )
         ) {
 

@@ -31,6 +31,8 @@ public final class ModSounds {
     public static final SoundEvent DEX_IMPACT =
             create("dex_impact");
 
+    public static final SoundEvent THANOS_GG =
+            create("thanos_gg");
 
     public static final SoundEvent[] JOJO_KILLS = {
             JOJO_KILL_1,

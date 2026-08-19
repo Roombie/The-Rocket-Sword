@@ -5,6 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import net.roombie.rocketsword.config.RocketSwordConfig;
 import net.roombie.rocketsword.item.RocketSwordItem;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -58,7 +59,7 @@ public abstract class LivingEntityMixin {
          * Sword is currently in its fired/broken cooldown state.
          */
         if (RocketSwordItem.isFired(player, held)) {
-            return 1.0F;
+            return (float) RocketSwordConfig.values().firedMeleeDamage();
         }
 
         return amount;

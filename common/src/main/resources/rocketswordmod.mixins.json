@@ -7,7 +7,12 @@
   "mixins": [
     "LivingEntityMixin"
   ],
-  "client": [],
+  "client": [
+    "client.GuiMixin",
+    "client.LocalPlayerMixin",
+    "client.LevelRendererMixin",
+    "client.AbstractZombieRendererMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

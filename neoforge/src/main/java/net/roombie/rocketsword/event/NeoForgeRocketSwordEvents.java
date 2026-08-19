@@ -87,10 +87,10 @@ public final class NeoForgeRocketSwordEvents {
     ) {
 
         RocketSwordGameplay.onLivingDeath(
+                event.getEntity(),
                 event.getSource()
         );
     }
-
 
     private NeoForgeRocketSwordEvents() {
     }

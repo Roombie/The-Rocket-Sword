@@ -19,5 +19,17 @@
   "jojo_kill_18": { "sounds": [{ "name": "rocketswordmod:jojo_kill_18", "stream": false }] },
   "jojo_kill_19": { "sounds": [{ "name": "rocketswordmod:jojo_kill_19", "stream": false }] },
   "jojo_kill_20": { "sounds": [{ "name": "rocketswordmod:jojo_kill_20", "stream": false }] },
-  "dex_impact":   { "sounds": [{ "name": "rocketswordmod:echo_fart",   "stream": false }] }
+  "dex_impact":   { "sounds": [{ "name": "rocketswordmod:echo_fart",   "stream": false }] },
+  "thanos_gg": {
+    "sounds": [
+      {
+        "name": "rocketswordmod:thanos_gg_1",
+        "stream": false
+      },
+      {
+        "name": "rocketswordmod:thanos_gg_2",
+        "stream": false
+      }
+    ]
+  }
 }

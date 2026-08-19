@@ -1,8 +1,8 @@
 package net.roombie.rocketsword.item;
 
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -17,6 +17,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import net.roombie.rocketsword.config.RocketSwordConfig;
 import net.roombie.rocketsword.enchantment.ModEnchantments;
 import net.roombie.rocketsword.entity.RocketProjectileEntity;
 import net.roombie.rocketsword.gameplay.RocketSwordGameplay;
@@ -24,13 +25,6 @@ import net.roombie.rocketsword.gameplay.RocketSwordGameplay;
 import java.util.List;
 
 public class RocketSwordItem extends SwordItem {
-
-    /*
-     * Original value:
-     * 100 ticks = 5 seconds.
-     */
-    public static final int FIRED_DURATION = 100;
-
 
     public RocketSwordItem(
             Tier tier,
@@ -47,7 +41,6 @@ public class RocketSwordItem extends SwordItem {
             List<Component> tooltipData,
             TooltipFlag tooltipFlag
     ) {
-
         tooltipData.add(
                 Component.literal("Tap: Dash forward")
         );
@@ -64,7 +57,6 @@ public class RocketSwordItem extends SwordItem {
             Player player,
             ItemStack stack
     ) {
-
         return player
                 .getCooldowns()
                 .isOnCooldown(stack.getItem());
@@ -94,7 +86,6 @@ public class RocketSwordItem extends SwordItem {
             Player player,
             InteractionHand hand
     ) {
-
         ItemStack stack =
                 player.getItemInHand(hand);
 
@@ -102,7 +93,6 @@ public class RocketSwordItem extends SwordItem {
                 player.getCooldowns()
                         .isOnCooldown(stack.getItem())
         ) {
-
             return InteractionResultHolder.fail(stack);
         }
 
@@ -119,34 +109,25 @@ public class RocketSwordItem extends SwordItem {
             LivingEntity entity,
             int timeLeft
     ) {
-
         if (!(entity instanceof Player player)) {
             return;
         }
-
-
-        int chargeDuration =
-                this.getUseDuration(stack, player)
-                        - timeLeft;
-
 
         if (level.isClientSide) {
             return;
         }
 
+        RocketSwordConfig.Values config =
+                RocketSwordConfig.values();
+
+        int chargeDuration =
+                this.getUseDuration(stack, player)
+                        - timeLeft;
 
         /*
-         * ========================================================
-         * AFTERBURNER
-         * ========================================================
-         *
-         * Base = 100 ticks
-         *
-         * Level I   = 90
-         * Level II  = 80
-         * Level III = 70
+         * AFTERBURNER keeps its existing behavior, but now starts
+         * from the configured base cooldown.
          */
-
         int afterburnerLevel =
                 ModEnchantments.getLevel(
                         stack,
@@ -157,22 +138,13 @@ public class RocketSwordItem extends SwordItem {
         int cooldown =
                 Math.max(
                         10,
-                        FIRED_DURATION
+                        config.firedCooldownTicks()
                                 - (afterburnerLevel * 10)
                 );
 
-
         /*
-         * ========================================================
-         * OVERDRIVE
-         * ========================================================
-         *
-         * Level 0   = x1.0
-         * Level I   = x1.5
-         * Level II  = x2.0
-         * Level III = x2.5
+         * OVERDRIVE keeps modifying movement/projectile power.
          */
-
         int overdriveLevel =
                 ModEnchantments.getLevel(
                         stack,
@@ -183,73 +155,70 @@ public class RocketSwordItem extends SwordItem {
         float powerBonus =
                 1.0f + (overdriveLevel * 0.5f);
 
+        int holdThreshold =
+                config.holdThresholdTicks();
 
         boolean dash =
-                chargeDuration < 5;
-
+                chargeDuration <= holdThreshold;
 
         if (dash) {
-
-            float chargeFactor =
-                    Math.min(
-                            chargeDuration / 5.0f,
-                            1.0f
-                    );
-
             applyRocketDash(
                     player,
-                    chargeFactor,
-                    powerBonus
+                    powerBonus,
+                    config
             );
 
         } else {
+            int fullChargeTicks =
+                    Math.max(
+                            config.projectileFullChargeTicks(),
+                            holdThreshold + 1
+                    );
+
+            int chargeWindow =
+                    fullChargeTicks - holdThreshold;
 
             float chargeFactor =
                     Math.min(
-                            chargeDuration / 20.0f,
+                            Math.max(
+                                    (chargeDuration - holdThreshold)
+                                            / (float) chargeWindow,
+                                    0.0f
+                            ),
                             1.0f
                     );
-
 
             fireRocket(
                     level,
                     player,
+                    stack,
                     chargeFactor,
                     powerBonus,
-                    stack
+                    config
             );
-
 
             applyRecoil(
                     player,
-                    powerBonus
+                    powerBonus,
+                    config
             );
         }
 
-
-        /*
-         * Apply Afterburner-modified cooldown.
-         */
         player.getCooldowns().addCooldown(
                 this,
                 cooldown
         );
 
-
         /*
-         * Original durability costs:
-         *
-         * Dash   = 2
-         * Rocket = 5
+         * Preserve the existing durability costs:
+         * Dash = 2, projectile = 5.
          */
         if (
                 level instanceof ServerLevel serverLevel
                         && player instanceof ServerPlayer serverPlayer
         ) {
-
             int durabilityDrain =
                     dash ? 2 : 5;
-
 
             stack.hurtAndBreak(
                     durabilityDrain,
@@ -267,53 +236,30 @@ public class RocketSwordItem extends SwordItem {
     }
 
 
-    /*
-     * ============================================================
-     * DASH
-     * ============================================================
-     */
-
     private void applyRocketDash(
             Player player,
-            float chargeFactor,
-            float powerBonus
+            float powerBonus,
+            RocketSwordConfig.Values config
     ) {
-
         Vec3 look =
                 player.getLookAngle();
 
-
-        /*
-         * Original dash equation:
-         *
-         * (2.0 + 2.5 * charge) * Overdrive
-         */
         double power =
-                (
-                        2.0D
-                                + (2.5D * chargeFactor)
-                )
+                config.dashPower()
                         * powerBonus;
-
 
         player.push(
                 look.x * power,
                 look.y * power
-                        + (0.2D * chargeFactor),
+                        + config.dashVerticalBoost(),
                 look.z * power
         );
 
-
         player.hurtMarked = true;
 
-
-        /*
-         * Starts:
-         * - dash particle trail
-         * - Zero-G fall check
-         */
-        RocketSwordGameplay.startDash(player);
-
+        RocketSwordGameplay.startDash(
+                player
+        );
 
         player.level().playSound(
                 null,
@@ -328,30 +274,20 @@ public class RocketSwordItem extends SwordItem {
     }
 
 
-    /*
-     * ============================================================
-     * ROCKET
-     * ============================================================
-     */
-
     private void fireRocket(
             Level level,
             Player player,
+            ItemStack stack,
             float chargeFactor,
             float powerBonus,
-            ItemStack stack
+            RocketSwordConfig.Values config
     ) {
-
         RocketProjectileEntity rocket =
                 new RocketProjectileEntity(
                         level,
                         player
                 );
 
-
-        /*
-         * WARHEAD gets transferred into the projectile.
-         */
         int warheadLevel =
                 ModEnchantments.getLevel(
                         stack,
@@ -363,11 +299,6 @@ public class RocketSwordItem extends SwordItem {
                 warheadLevel
         );
 
-
-        /*
-         * HEATSEEKER also gets transferred into
-         * the projectile.
-         */
         int heatseekerLevel =
                 ModEnchantments.getLevel(
                         stack,
@@ -379,17 +310,16 @@ public class RocketSwordItem extends SwordItem {
                 heatseekerLevel
         );
 
-
-        /*
-         * OVERDRIVE also increases rocket speed.
-         */
         float speed =
-                (
-                        2.0f
-                                + (1.5f * chargeFactor)
+                (float) (
+                        config.projectileBaseSpeed()
+                                + config.projectileChargeSpeedBonus()
+                                * chargeFactor
                 )
                         * powerBonus;
 
+        float inaccuracy =
+                (float) config.projectileInaccuracy();
 
         rocket.shootFromRotation(
                 player,
@@ -397,14 +327,12 @@ public class RocketSwordItem extends SwordItem {
                 player.getYRot(),
                 0.0f,
                 speed,
-                0.5f
+                inaccuracy
         );
-
 
         level.addFreshEntity(
                 rocket
         );
-
 
         level.playSound(
                 null,
@@ -419,37 +347,26 @@ public class RocketSwordItem extends SwordItem {
     }
 
 
-    /*
-     * ============================================================
-     * RECOIL
-     * ============================================================
-     */
-
     private void applyRecoil(
             Player player,
-            float powerBonus
+            float powerBonus,
+            RocketSwordConfig.Values config
     ) {
-
         Vec3 look =
                 player.getLookAngle();
 
-
-        /*
-         * OVERDRIVE increases recoil as well.
-         */
         double recoilPower =
-                0.6D * powerBonus;
-
+                config.recoilPower()
+                        * powerBonus;
 
         player.push(
                 -look.x * recoilPower,
-                -look.y * recoilPower + 0.1D,
+                -look.y * recoilPower
+                        + config.recoilVerticalBoost(),
                 -look.z * recoilPower
         );
 
-
         player.hurtMarked = true;
-
         player.fallDistance = 0.0f;
     }
 }

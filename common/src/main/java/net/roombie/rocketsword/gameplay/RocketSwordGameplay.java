@@ -8,10 +8,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-import net.roombie.rocketsword.Constants;
+import net.roombie.rocketsword.config.RocketSwordConfig;
 import net.roombie.rocketsword.enchantment.ModEnchantments;
 import net.roombie.rocketsword.entity.RocketProjectileEntity;
 import net.roombie.rocketsword.item.RocketSwordItem;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -33,6 +37,8 @@ public final class RocketSwordGameplay {
      * NeoForge.
      */
 
+    public static final byte THANOS_GG_EVENT = 127;
+
     private static final Map<Player, DashState> DASH_STATES =
             new WeakHashMap<>();
 
@@ -49,14 +55,22 @@ public final class RocketSwordGameplay {
          * Firework particles remain behind the player
          * for 20 ticks after the dash.
          */
-        private int trailTicks = 20;
+        private int trailTicks;
 
 
         /*
          * Marks that the next relevant fall should perform
          * the Zero-G enchantment check.
          */
-        private boolean fallProtection = true;
+        private boolean fallProtection;
+
+        private DashState(
+                int trailTicks,
+                boolean fallProtection
+        ) {
+            this.trailTicks = trailTicks;
+            this.fallProtection = fallProtection;
+        }
     }
 
 
@@ -88,9 +102,15 @@ public final class RocketSwordGameplay {
          * - particle trail to 20 ticks
          * - Zero-G fall check
          */
+        RocketSwordConfig.Values config =
+                RocketSwordConfig.values();
+
         DASH_STATES.put(
                 player,
-                new DashState()
+                new DashState(
+                        config.dashTrailTicks(),
+                        config.preventDashFallDamage()
+                )
         );
     }
 
@@ -352,32 +372,23 @@ public final class RocketSwordGameplay {
         }
 
 
+        RocketSwordConfig.Values config =
+                RocketSwordConfig.values();
+
+        if (!config.meleeBoostEnabled()) {
+            return;
+        }
+
         Vec3 look =
                 player.getLookAngle();
 
-
-        /*
-         * Latest original values:
-         *
-         * Previous migration:
-         *
-         *     1.5 power
-         *     +0.3 Y
-         *
-         * Latest original mod:
-         *
-         *     0.9 power
-         *     +0.2 Y
-         */
-        double power = 0.9D;
-
+        double power =
+                config.meleeBoostPower();
 
         player.push(
                 look.x * power,
-
                 look.y * power
-                        + 0.2D,
-
+                        + config.meleeVerticalBoost(),
                 look.z * power
         );
 
@@ -403,6 +414,7 @@ public final class RocketSwordGameplay {
      */
 
     public static void onLivingDeath(
+            LivingEntity deadEntity,
             DamageSource damageSource
     ) {
 
@@ -410,10 +422,6 @@ public final class RocketSwordGameplay {
                 null;
 
 
-        /*
-         * DamageSource can identify the rocket through
-         * either the direct entity or the causing entity.
-         */
         Entity directEntity =
                 damageSource.getDirectEntity();
 
@@ -421,6 +429,12 @@ public final class RocketSwordGameplay {
         Entity causingEntity =
                 damageSource.getEntity();
 
+
+        /*
+         * ============================================================
+         * DETECT ROCKET
+         * ============================================================
+         */
 
         if (
                 directEntity
@@ -441,68 +455,129 @@ public final class RocketSwordGameplay {
 
 
         /*
-         * Death was unrelated to our rocket.
+         * ============================================================
+         * EXISTING JOJO / DEX KILL EFFECTS
+         * ============================================================
          */
-        if (rocket == null) {
-            return;
+
+        if (rocket != null) {
+
+            String ownerName =
+                    rocket.getEntityData()
+                            .get(
+                                    RocketProjectileEntity.OWNER_NAME
+                            );
+
+            RocketSwordConfig.Values config =
+                    RocketSwordConfig.values();
+
+            boolean isJojo =
+                    ownerName.equals(
+                            config.jojoPlayerName()
+                    );
+
+            boolean isDex =
+                    ownerName.equals(
+                            config.dexPlayerName()
+                    );
+
+
+            if (
+                    (isJojo || isDex)
+                            && rocket.level()
+                            instanceof ServerLevel serverLevel
+            ) {
+
+                rocket.triggerKillEffects(
+                        serverLevel
+                );
+            }
         }
 
 
         /*
-         * Determine which player originally launched it.
-         */
-        String ownerName =
-                rocket.getEntityData()
-                        .get(
-                                RocketProjectileEntity.OWNER_NAME
-                        );
-
-
-        /*
-         * ========================================================
-         * SPECIAL PLAYER KILL EFFECTS
-         * ========================================================
+         * ============================================================
+         * THANOS GG
+         * ============================================================
          *
-         * Latest neoforge-original supports BOTH:
-         *
-         * - XxJojolover69xX
-         * - Dexnauter
-         *
-         * Earlier migration code only checked Jojo,
-         * which prevented Dex's kill effects from running.
+         * Solo queremos hacerlo si murió la Ender Dragon.
          */
 
-        boolean isJojo =
-                ownerName.equals(
-                        Constants.JOJO_PLAYER
-                );
-
-
-        boolean isDex =
-                ownerName.equals(
-                        Constants.DEX_PLAYER
-                );
-
-
-        if (!isJojo && !isDex) {
-            return;
-        }
-
-
-        /*
-         * triggerKillEffects() performs the actual:
-         *
-         * - random kill sound
-         * - Jojo face
-         * - Dex sound/effects
-         */
         if (
-                rocket.level()
+                !(deadEntity instanceof EnderDragon)
+        ) {
+            return;
+        }
+
+
+        ServerPlayer killer =
+                null;
+
+
+        /*
+         * Caso 1:
+         *
+         * Ender Dragon muere por un rocket disparado
+         * desde la Rocket Sword.
+         */
+
+        if (
+                rocket != null
+                        && rocket.getOwner()
+                        instanceof ServerPlayer serverPlayer
+        ) {
+
+            killer =
+                    serverPlayer;
+        }
+
+
+        /*
+         * Caso 2:
+         *
+         * Ender Dragon muere directamente por un golpe
+         * de la Rocket Sword.
+         */
+
+        else if (
+                directEntity
+                        instanceof ServerPlayer serverPlayer
+
+                        && serverPlayer
+                        .getMainHandItem()
+                        .getItem()
+
+                        instanceof RocketSwordItem
+        ) {
+
+            killer =
+                    serverPlayer;
+        }
+
+
+        /*
+         * Ninguna Rocket Sword participó en el golpe mortal.
+         */
+
+        if (killer == null) {
+            return;
+        }
+
+
+        /*
+         * Mandamos el evento vanilla al jugador.
+         *
+         * El LocalPlayerMixin lo detectará en su cliente.
+         */
+
+        if (
+                killer.level()
                         instanceof ServerLevel serverLevel
         ) {
 
-            rocket.triggerKillEffects(
-                    serverLevel
+            serverLevel.broadcastEntityEvent(
+                    killer,
+                    THANOS_GG_EVENT
             );
         }
     }

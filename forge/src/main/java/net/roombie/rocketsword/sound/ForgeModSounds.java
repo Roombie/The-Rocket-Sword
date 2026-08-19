@@ -142,6 +142,11 @@ public final class ForgeModSounds {
                 "dex_impact",
                 () -> ModSounds.DEX_IMPACT
         );
+
+        SOUND_EVENTS.register(
+                "thanos_gg",
+                () -> ModSounds.THANOS_GG
+        );
     }
 
 

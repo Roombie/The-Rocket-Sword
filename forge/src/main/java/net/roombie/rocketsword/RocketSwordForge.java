@@ -1,10 +1,10 @@
 package net.roombie.rocketsword;
 
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
+import net.roombie.rocketsword.config.ForgeConfig;
 import net.roombie.rocketsword.entity.ForgeModEntities;
 import net.roombie.rocketsword.event.ForgeRocketSwordEvents;
 import net.roombie.rocketsword.item.ForgeModItems;
@@ -18,6 +18,7 @@ public class RocketSwordForge {
     ) {
 
         /*
+         * NOTE to myself:
          * Forge has two important event buses:
          *
          * MOD BUS:
@@ -33,43 +34,22 @@ public class RocketSwordForge {
          * - normal gameplay events
          */
 
-        IEventBus modEventBus =
-                context.getModEventBus();
-
+        IEventBus modEventBus = context.getModEventBus();
 
         Constants.LOG.info(
                 "Loading {} on Forge",
                 Constants.MOD_NAME
         );
 
+        ForgeConfig.register(context);
 
-        /*
-         * ========================================================
-         * REGISTRIES
-         * ========================================================
-         */
+        // Registries
+        ForgeModItems.register(modEventBus);
+        ForgeModSounds.register(modEventBus);
+        ForgeModEntities.register(modEventBus);
 
-        ForgeModItems.register(
-                modEventBus
-        );
-
-        ForgeModSounds.register(
-                modEventBus
-        );
-
-        ForgeModEntities.register(
-                modEventBus
-        );
-
-
-        /*
-         * ========================================================
-         * GAMEPLAY EVENTS
-         * ========================================================
-         */
-
+        // Gameplay Events
         ForgeRocketSwordEvents.register();
-
 
         Constants.LOG.info(
                 "Loaded {} on Forge",

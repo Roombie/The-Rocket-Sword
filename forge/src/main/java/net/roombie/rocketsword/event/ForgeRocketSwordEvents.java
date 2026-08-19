@@ -109,10 +109,10 @@ public final class ForgeRocketSwordEvents {
     ) {
 
         RocketSwordGameplay.onLivingDeath(
+                event.getEntity(),
                 event.getSource()
         );
     }
-
 
     private ForgeRocketSwordEvents() {
     }

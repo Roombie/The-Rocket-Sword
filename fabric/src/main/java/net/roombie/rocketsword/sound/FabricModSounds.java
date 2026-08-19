@@ -37,6 +37,11 @@ public final class FabricModSounds {
                 ModSounds.DEX_IMPACT
         );
 
+        registerSound(
+                "thanos_gg",
+                ModSounds.THANOS_GG
+        );
+
         Constants.LOG.info(
                 "Registered {} sounds for Fabric",
                 Constants.MOD_NAME

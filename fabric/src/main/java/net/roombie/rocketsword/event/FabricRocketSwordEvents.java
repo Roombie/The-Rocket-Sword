@@ -98,6 +98,7 @@ public final class FabricRocketSwordEvents {
         ServerLivingEntityEvents.AFTER_DEATH.register(
                 (entity, damageSource) ->
                         RocketSwordGameplay.onLivingDeath(
+                                entity,
                                 damageSource
                         )
         );
