@@ -1,6 +1,8 @@
 package net.roombie.rocketsword.client;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 
@@ -20,8 +22,9 @@ public final class DexZombieEasterEgg {
     private static final int CHANCE_PERCENT = 2;
 
 
-    // Enable only for local testing. When false, the normal 2% chance applies.
-    private static final boolean FORCE_FOR_TESTING = false;
+    private static OverrideMode localOverrideMode = OverrideMode.RANDOM;
+    private static OverrideMode serverMode = OverrideMode.RANDOM;
+    private static ClientLevel serverModeLevel = null;
 
 
     // Texture
@@ -42,6 +45,10 @@ public final class DexZombieEasterEgg {
             Zombie zombie
     ) {
 
+        if (zombie.level() != serverModeLevel) {
+            serverMode = OverrideMode.RANDOM;
+        }
+
         /*
          * AbstractZombieRenderer also renders zombie variants. Limit this
          * Easter egg to the base minecraft:zombie entity type so husks,
@@ -57,12 +64,16 @@ public final class DexZombieEasterEgg {
         }
 
 
-        /*
-         * Testing override.
-         */
-        if (FORCE_FOR_TESTING) {
+        OverrideMode effectiveMode = localOverrideMode != OverrideMode.RANDOM
+                ? localOverrideMode
+                : serverMode;
 
+        if (effectiveMode == OverrideMode.ON) {
             return true;
+        }
+
+        if (effectiveMode == OverrideMode.OFF) {
+            return false;
         }
 
 
@@ -111,6 +122,23 @@ public final class DexZombieEasterEgg {
     public static ResourceLocation getTexture() {
 
         return DEX_ZOMBIE_TEXTURE;
+    }
+
+    public static void setLocalOverrideMode(OverrideMode mode) {
+        localOverrideMode = mode;
+    }
+
+    public static OverrideMode getLocalOverrideMode() {
+        return localOverrideMode;
+    }
+
+    public static void setServerMode(OverrideMode mode) {
+        serverMode = mode;
+        serverModeLevel = Minecraft.getInstance().level;
+    }
+
+    public static OverrideMode getServerMode() {
+        return serverMode;
     }
 
 

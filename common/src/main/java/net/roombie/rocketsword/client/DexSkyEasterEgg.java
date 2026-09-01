@@ -1,6 +1,7 @@
 package net.roombie.rocketsword.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
@@ -21,8 +22,9 @@ public final class DexSkyEasterEgg {
     private static final int CHANCE_PERCENT = 5;
 
 
-    // Enable only for local testing. When false, the Easter egg appears on 5% of days.
-    private static final boolean FORCE_FOR_TESTING = false;
+    private static OverrideMode localOverrideMode = OverrideMode.RANDOM;
+    private static OverrideMode serverMode = OverrideMode.RANDOM;
+    private static ClientLevel serverModeLevel = null;
 
 
     /*
@@ -69,11 +71,20 @@ public final class DexSkyEasterEgg {
             ClientLevel level
     ) {
 
-        /*
-         * Testing override.
-         */
-        if (FORCE_FOR_TESTING) {
+        if (level != serverModeLevel) {
+            serverMode = OverrideMode.RANDOM;
+        }
+
+        OverrideMode effectiveMode = localOverrideMode != OverrideMode.RANDOM
+                ? localOverrideMode
+                : serverMode;
+
+        if (effectiveMode == OverrideMode.ON) {
             return true;
+        }
+
+        if (effectiveMode == OverrideMode.OFF) {
+            return false;
         }
 
 
@@ -166,6 +177,23 @@ public final class DexSkyEasterEgg {
     public static ResourceLocation getMoonTexture() {
 
         return DEX_MOON;
+    }
+
+    public static void setLocalOverrideMode(OverrideMode mode) {
+        localOverrideMode = mode;
+    }
+
+    public static OverrideMode getLocalOverrideMode() {
+        return localOverrideMode;
+    }
+
+    public static void setServerMode(OverrideMode mode) {
+        serverMode = mode;
+        serverModeLevel = Minecraft.getInstance().level;
+    }
+
+    public static OverrideMode getServerMode() {
+        return serverMode;
     }
 
 

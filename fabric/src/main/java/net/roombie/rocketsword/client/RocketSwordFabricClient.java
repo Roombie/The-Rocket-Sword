@@ -16,6 +16,8 @@ public class RocketSwordFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+
+        FabricClientCommands.register();
         ItemProperties.register(
                 FabricModItems.ROCKET_SWORD,
                 ResourceLocation.fromNamespaceAndPath(

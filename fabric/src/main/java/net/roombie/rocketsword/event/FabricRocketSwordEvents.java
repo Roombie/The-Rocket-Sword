@@ -2,6 +2,7 @@ package net.roombie.rocketsword.event;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 
 import net.minecraft.world.InteractionResult;
@@ -9,10 +10,16 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
 
 import net.roombie.rocketsword.gameplay.RocketSwordGameplay;
+import net.roombie.rocketsword.gameplay.DexEasterEggServerState;
 
 public final class FabricRocketSwordEvents {
 
     public static void register() {
+
+        ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) ->
+                        DexEasterEggServerState.sync(handler.player)
+        );
 
         /*
          * ========================================================

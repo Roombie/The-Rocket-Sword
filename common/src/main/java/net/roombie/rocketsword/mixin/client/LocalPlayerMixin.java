@@ -3,6 +3,10 @@ package net.roombie.rocketsword.mixin.client;
 import net.minecraft.client.player.LocalPlayer;
 
 import net.roombie.rocketsword.client.ThanosGGOverlay;
+import net.roombie.rocketsword.client.DexSkyEasterEgg;
+import net.roombie.rocketsword.client.DexZombieEasterEgg;
+import net.roombie.rocketsword.client.OverrideMode;
+import net.roombie.rocketsword.gameplay.DexEasterEggServerState;
 import net.roombie.rocketsword.gameplay.RocketSwordGameplay;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,15 +31,33 @@ public abstract class LocalPlayerMixin {
             CallbackInfo ci
     ) {
 
-        if (
-                eventId
-                        == RocketSwordGameplay.THANOS_GG_EVENT
-        ) {
+        if (eventId == RocketSwordGameplay.THANOS_GG_EVENT) {
 
             ThanosGGOverlay.start();
 
             // Prevent vanilla from processing this mod-specific event ID.
             ci.cancel();
+            return;
         }
+
+        switch (eventId) {
+            case DexEasterEggServerState.MOON_ON_EVENT ->
+                    DexSkyEasterEgg.setServerMode(OverrideMode.ON);
+            case DexEasterEggServerState.MOON_OFF_EVENT ->
+                    DexSkyEasterEgg.setServerMode(OverrideMode.OFF);
+            case DexEasterEggServerState.MOON_RANDOM_EVENT ->
+                    DexSkyEasterEgg.setServerMode(OverrideMode.RANDOM);
+            case DexEasterEggServerState.ZOMBIE_ON_EVENT ->
+                    DexZombieEasterEgg.setServerMode(OverrideMode.ON);
+            case DexEasterEggServerState.ZOMBIE_OFF_EVENT ->
+                    DexZombieEasterEgg.setServerMode(OverrideMode.OFF);
+            case DexEasterEggServerState.ZOMBIE_RANDOM_EVENT ->
+                    DexZombieEasterEgg.setServerMode(OverrideMode.RANDOM);
+            default -> {
+                return;
+            }
+        }
+
+        ci.cancel();
     }
 }

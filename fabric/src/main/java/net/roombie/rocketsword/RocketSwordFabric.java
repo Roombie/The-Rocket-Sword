@@ -6,6 +6,8 @@ import net.roombie.rocketsword.entity.FabricModEntities;
 import net.roombie.rocketsword.event.FabricRocketSwordEvents;
 import net.roombie.rocketsword.item.FabricModItems;
 import net.roombie.rocketsword.sound.FabricModSounds;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.roombie.rocketsword.gameplay.DexEasterEggCommands;
 
 public class RocketSwordFabric implements ModInitializer {
 
@@ -25,6 +27,10 @@ public class RocketSwordFabric implements ModInitializer {
         FabricModSounds.register();
         FabricModEntities.register();
         FabricRocketSwordEvents.register();
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registryAccess, environment) ->
+                        dispatcher.register(DexEasterEggCommands.createGlobalCommand())
+        );
         Constants.LOG.info(
                 "Loaded {} on Fabric",
                 Constants.MOD_NAME
