@@ -34,6 +34,24 @@ public final class ModSounds {
     public static final SoundEvent THANOS_GG =
             create("thanos_gg");
 
+    public static final SoundEvent DEX_CREEPER_HISS =
+            create("dex_creeper_hiss");
+
+    public static final SoundEvent DEX_CREEPER_EXPLODE =
+            create("dex_creeper_explosion");
+
+    public static final SoundEvent DEX_CREEPER_KILL_1 = create("dex_creeper_kill_1");
+    public static final SoundEvent DEX_CREEPER_KILL_2 = create("dex_creeper_kill_2");
+    public static final SoundEvent DEX_CREEPER_KILL_3 = create("dex_creeper_kill_3");
+    public static final SoundEvent DEX_CREEPER_KILL_4 = create("dex_creeper_kill_4");
+
+    public static final SoundEvent[] DEX_CREEPER_KILLS = {
+            DEX_CREEPER_KILL_1,
+            DEX_CREEPER_KILL_2,
+            DEX_CREEPER_KILL_3,
+            DEX_CREEPER_KILL_4
+    };
+
     public static final SoundEvent[] JOJO_KILLS = {
             JOJO_KILL_1,
             JOJO_KILL_2,

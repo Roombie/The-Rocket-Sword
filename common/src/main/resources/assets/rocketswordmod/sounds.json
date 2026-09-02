@@ -20,6 +20,12 @@
   "jojo_kill_19": { "sounds": [{ "name": "rocketswordmod:jojo_kill_19", "stream": false }] },
   "jojo_kill_20": { "sounds": [{ "name": "rocketswordmod:jojo_kill_20", "stream": false }] },
   "dex_impact":   { "sounds": [{ "name": "rocketswordmod:echo_fart",   "stream": false }] },
+  "dex_creeper_hiss": { "sounds": [{ "name": "rocketswordmod:dex_creeper_hiss", "stream": false }] },
+  "dex_creeper_explosion": { "sounds": [{ "name": "rocketswordmod:dex_creeper_explosion", "stream": false }] },
+  "dex_creeper_kill_1": { "sounds": [{ "name": "rocketswordmod:dex_creeper_kill_1", "stream": false }] },
+  "dex_creeper_kill_2": { "sounds": [{ "name": "rocketswordmod:dex_creeper_kill_2", "stream": false }] },
+  "dex_creeper_kill_3": { "sounds": [{ "name": "rocketswordmod:dex_creeper_kill_3", "stream": false }] },
+  "dex_creeper_kill_4": { "sounds": [{ "name": "rocketswordmod:dex_creeper_kill_4", "stream": false }] },
   "thanos_gg": {
     "sounds": [
       {

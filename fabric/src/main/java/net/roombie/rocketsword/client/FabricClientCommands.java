@@ -14,14 +14,30 @@ public final class FabricClientCommands {
                         literal("rocketswordclient")
                                 .executes(context -> {
                                     context.getSource().sendFeedback(Component.literal(
-                                            "Usage: /rocketswordclient <dexmoon|dexzombie> <on|off|random>"
+                                            "Usage: /rocketswordclient <dexmoon|dexzombie|dexenderman|dexcreeper> <on|off|random>"
                                     ));
                                     return 1;
                                 })
                                 .then(createDexMoonCommand())
                                 .then(createDexZombieCommand())
+                                .then(createMobCommand("dexenderman", true))
+                                .then(createMobCommand("dexcreeper", false))
                 )
         );
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> createMobCommand(String name, boolean enderman) {
+        return literal(name)
+                .then(literal("on").executes(context -> setMob(context.getSource(), OverrideMode.ON, enderman)))
+                .then(literal("off").executes(context -> setMob(context.getSource(), OverrideMode.OFF, enderman)))
+                .then(literal("random").executes(context -> setMob(context.getSource(), OverrideMode.RANDOM, enderman)));
+    }
+
+    private static int setMob(FabricClientCommandSource source, OverrideMode mode, boolean enderman) {
+        if (enderman) DexEndermanEasterEgg.setLocalOverrideMode(mode);
+        else DexCreeperEasterEgg.setLocalOverrideMode(mode);
+        source.sendFeedback(Component.literal("Client Dex " + (enderman ? "Enderman" : "Creeper") + " override: " + mode.name().toLowerCase()));
+        return 1;
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> createDexMoonCommand() {

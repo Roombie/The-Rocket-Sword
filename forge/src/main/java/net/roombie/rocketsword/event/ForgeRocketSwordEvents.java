@@ -112,6 +112,10 @@ public final class ForgeRocketSwordEvents {
                 event.getEntity(),
                 event.getSource()
         );
+        net.roombie.rocketsword.gameplay.DexEasterEggServerState.onLivingDeath(
+                event.getEntity(),
+                event.getSource()
+        );
     }
 
     private ForgeRocketSwordEvents() {

@@ -90,6 +90,10 @@ public final class NeoForgeRocketSwordEvents {
                 event.getEntity(),
                 event.getSource()
         );
+        net.roombie.rocketsword.gameplay.DexEasterEggServerState.onLivingDeath(
+                event.getEntity(),
+                event.getSource()
+        );
     }
 
     private NeoForgeRocketSwordEvents() {

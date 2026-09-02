@@ -20,7 +20,7 @@ public final class ForgeClientCommands {
                         .executes(context -> {
                             context.getSource().sendSuccess(
                                     () -> Component.literal(
-                                            "Usage: /rocketswordclient <dexmoon|dexzombie> <on|off|random>"
+                                            "Usage: /rocketswordclient <dexmoon|dexzombie|dexenderman|dexcreeper> <on|off|random>"
                                     ),
                                     false
                             );
@@ -34,7 +34,23 @@ public final class ForgeClientCommands {
                                 .then(literal("on").executes(context -> setZombie(context.getSource(), OverrideMode.ON)))
                                 .then(literal("off").executes(context -> setZombie(context.getSource(), OverrideMode.OFF)))
                                 .then(literal("random").executes(context -> setZombie(context.getSource(), OverrideMode.RANDOM))))
+                        .then(mobCommand("dexenderman", true))
+                        .then(mobCommand("dexcreeper", false))
         );
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> mobCommand(String name, boolean enderman) {
+        return literal(name)
+                .then(literal("on").executes(context -> setMob(context.getSource(), OverrideMode.ON, enderman)))
+                .then(literal("off").executes(context -> setMob(context.getSource(), OverrideMode.OFF, enderman)))
+                .then(literal("random").executes(context -> setMob(context.getSource(), OverrideMode.RANDOM, enderman)));
+    }
+
+    private static int setMob(CommandSourceStack source, OverrideMode mode, boolean enderman) {
+        if (enderman) DexEndermanEasterEgg.setLocalOverrideMode(mode);
+        else DexCreeperEasterEgg.setLocalOverrideMode(mode);
+        source.sendSuccess(() -> Component.literal("Client Dex " + (enderman ? "Enderman" : "Creeper") + " override: " + mode.name().toLowerCase()), false);
+        return 1;
     }
 
     private static int setMoon(CommandSourceStack source, OverrideMode mode) {

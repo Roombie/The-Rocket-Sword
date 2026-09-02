@@ -42,6 +42,13 @@ public final class FabricModSounds {
                 ModSounds.THANOS_GG
         );
 
+        registerSound("dex_creeper_hiss", ModSounds.DEX_CREEPER_HISS);
+        registerSound("dex_creeper_explosion", ModSounds.DEX_CREEPER_EXPLODE);
+        registerSound("dex_creeper_kill_1", ModSounds.DEX_CREEPER_KILL_1);
+        registerSound("dex_creeper_kill_2", ModSounds.DEX_CREEPER_KILL_2);
+        registerSound("dex_creeper_kill_3", ModSounds.DEX_CREEPER_KILL_3);
+        registerSound("dex_creeper_kill_4", ModSounds.DEX_CREEPER_KILL_4);
+
         Constants.LOG.info(
                 "Registered {} sounds for Fabric",
                 Constants.MOD_NAME

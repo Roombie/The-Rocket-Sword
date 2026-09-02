@@ -15,7 +15,7 @@ public final class DexEasterEggCommands {
                 .executes(context -> {
                     context.getSource().sendSuccess(
                             () -> Component.literal(
-                                    "Usage: /rocketsword global <dexmoon|dexzombie> <on|off|random>"
+                                    "Usage: /rocketsword global <dexmoon|dexzombie|dexenderman|dexcreeper> <on|off|random>"
                             ),
                             false
                     );
@@ -29,7 +29,32 @@ public final class DexEasterEggCommands {
                         .then(literal("dexzombie")
                                 .then(mode("on", OverrideMode.ON, false))
                                 .then(mode("off", OverrideMode.OFF, false))
-                                .then(mode("random", OverrideMode.RANDOM, false))));
+                                .then(mobMode("random", OverrideMode.RANDOM, "zombie")))
+                        .then(literal("dexenderman")
+                                .then(mobMode("on", OverrideMode.ON, "enderman"))
+                                .then(mobMode("off", OverrideMode.OFF, "enderman"))
+                                .then(mobMode("random", OverrideMode.RANDOM, "enderman")))
+                        .then(literal("dexcreeper")
+                                .then(mobMode("on", OverrideMode.ON, "creeper"))
+                                .then(mobMode("off", OverrideMode.OFF, "creeper"))
+                                .then(mobMode("random", OverrideMode.RANDOM, "creeper"))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> mobMode(
+            String name,
+            OverrideMode mode,
+            String mob
+    ) {
+        return literal(name).executes(context -> {
+            CommandSourceStack source = context.getSource();
+            switch (mob) {
+                case "enderman" -> DexEasterEggServerState.setEndermanMode(source.getServer(), mode);
+                case "creeper" -> DexEasterEggServerState.setCreeperMode(source.getServer(), mode);
+                default -> DexEasterEggServerState.setZombieMode(source.getServer(), mode);
+            }
+            source.sendSuccess(() -> Component.literal("Global Dex " + mob + " mode: " + name), true);
+            return 1;
+        });
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> mode(

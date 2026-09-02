@@ -5,17 +5,20 @@
   "refmap": "${mod_id}.refmap.json",
   "compatibilityLevel": "JAVA_18",
   "mixins": [
-    "LivingEntityMixin"
+    "LivingEntityMixin",
+    "CreeperMixin"
   ],
   "client": [
     "client.GuiMixin",
     "client.LocalPlayerMixin",
     "client.LevelRendererMixin",
-    "client.AbstractZombieRendererMixin"
+    "client.AbstractZombieRendererMixin",
+    "client.EndermanRendererMixin",
+    "client.CreeperRendererMixin",
+    "client.EyesLayerMixin"
   ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
   }
 }
-

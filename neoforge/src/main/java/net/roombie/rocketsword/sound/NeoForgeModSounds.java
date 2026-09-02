@@ -129,6 +129,13 @@ public final class NeoForgeModSounds {
                 "thanos_gg",
                 () -> ModSounds.THANOS_GG
         );
+
+        SOUND_EVENTS.register("dex_creeper_hiss", () -> ModSounds.DEX_CREEPER_HISS);
+        SOUND_EVENTS.register("dex_creeper_explosion", () -> ModSounds.DEX_CREEPER_EXPLODE);
+        SOUND_EVENTS.register("dex_creeper_kill_1", () -> ModSounds.DEX_CREEPER_KILL_1);
+        SOUND_EVENTS.register("dex_creeper_kill_2", () -> ModSounds.DEX_CREEPER_KILL_2);
+        SOUND_EVENTS.register("dex_creeper_kill_3", () -> ModSounds.DEX_CREEPER_KILL_3);
+        SOUND_EVENTS.register("dex_creeper_kill_4", () -> ModSounds.DEX_CREEPER_KILL_4);
     }
 
 
